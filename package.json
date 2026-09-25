@@ -1,0 +1,29 @@
+{
+    "name": "transcore",
+    "module": "main.ts",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "build": "bun build --compile main.ts --outfile transcore",
+        "dev": "bun run main.ts",
+        "lint": "eslint .",
+        "lint:fix": "eslint . --fix",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@types/bun": "latest",
+        "eslint": "^10.10.0",
+        "eslint-config-prettier": "^10.1.8",
+        "prettier": "^3.9.7",
+        "typescript-eslint": "^8.70.0"
+    },
+    "peerDependencies": {
+        "typescript": "^5"
+    },
+    "dependencies": {
+        "croner": "^10.0.1",
+        "gtfs-realtime-bindings": "^2.2.0"
+    }
+}
