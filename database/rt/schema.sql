@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS vehicles (
     vehicle_id  TEXT NOT NULL,
     feed_id     TEXT NOT NULL,
-    label       TEXT,
+    license_plate TEXT,
     first_seen  TEXT NOT NULL,
     last_seen   TEXT NOT NULL,
     PRIMARY KEY (vehicle_id, feed_id)

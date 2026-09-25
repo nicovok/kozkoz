@@ -27,7 +27,7 @@ export function getRtDb(): Database {
 export type VehiclePositionRow = {
     vehicle_id: string;
     feed_id: string;
-    label?: string | null;
+    license_plate?: string | null;
     trip_id?: string | null;
     route_id?: string | null;
     latitude: number;
@@ -80,12 +80,12 @@ export type ServiceAlertEntityRow = {
 
 export function insertVehiclePosition(db: Database, row: VehiclePositionRow): void {
     db.prepare(`
-        INSERT INTO vehicles (vehicle_id, feed_id, label, first_seen, last_seen)
+        INSERT INTO vehicles (vehicle_id, feed_id, license_plate, first_seen, last_seen)
         VALUES (?, ?, ?, ?, ?)
         ON CONFLICT(vehicle_id, feed_id) DO UPDATE SET
-            label = excluded.label,
+            license_plate = excluded.license_plate,
             last_seen = excluded.last_seen
-    `).run(row.vehicle_id, row.feed_id, row.label ?? null, row.observed_at, row.observed_at);
+    `).run(row.vehicle_id, row.feed_id, row.license_plate ?? null, row.observed_at, row.observed_at);
 
     db.prepare(`
         INSERT INTO vehicle_positions

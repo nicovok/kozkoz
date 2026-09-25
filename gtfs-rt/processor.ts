@@ -20,7 +20,7 @@ export function processVehiclePositions(
         rows.push({
             vehicle_id: vehicleId,
             feed_id: feedId,
-            label: vp.vehicle?.label ?? null,
+            license_plate: vp.vehicle?.licensePlate ?? null,
             trip_id: vp.trip?.tripId ?? null,
             route_id: vp.trip?.routeId ?? null,
             latitude: pos.latitude,

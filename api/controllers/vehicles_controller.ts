@@ -6,7 +6,7 @@ import { parseListQuery, parseVehicleDetailQuery, parseVehiclePositionsQuery } f
 
 const VEHICLES_WITH_LAST_POSITION = `
     SELECT
-        v.vehicle_id, v.feed_id, v.label, v.first_seen, v.last_seen,
+        v.vehicle_id, v.feed_id, v.license_plate, v.first_seen, v.last_seen,
         vp.trip_id, vp.route_id, vp.latitude, vp.longitude,
         vp.bearing, vp.speed, vp.current_status,
         vp.stop_sequence, vp.stop_id, vp.observed_at,
