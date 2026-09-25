@@ -6,8 +6,8 @@ import { startServer } from '@api';
 
 function resolveCmd(...args: string[]): string[] {
     const script = process.argv[1]?.endsWith('.ts') ? process.argv[1] : undefined;
-    // Dev:      execPath = bun,       script = main.ts  → bun main.ts ...args
-    // Compiled: execPath = transcore, script = undefined → transcore ...args
+    // Dev:      execPath = bun,    script = main.ts → bun main.ts ...args
+    // Compiled: execPath = kozkoz, script = undefined → kozkoz ...args
     return script ? [process.execPath, script, ...args] : [process.execPath, ...args];
 }
 

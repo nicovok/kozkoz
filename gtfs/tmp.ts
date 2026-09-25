@@ -6,7 +6,7 @@ let tempdir: string | null = null;
 
 export async function getTempDir(): Promise<string> {
     if (tempdir === null) {
-        tempdir = await mkdtemp(join(tmpdir(), 'transcore-'));
+        tempdir = await mkdtemp(join(tmpdir(), 'kozkoz-'));
     }
     return tempdir;
 }
