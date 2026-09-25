@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { rm, unlink } from 'node:fs/promises';
 import type Database from 'bun:sqlite';
 import type { FeedConfig } from '@core';
 import { Logger } from '@core';
@@ -46,12 +46,19 @@ export async function runPipeline(feeds: FeedConfig[], log: Logger): Promise<voi
     const tempDir = await getTempDir();
 
     const cleanupPaths: string[] = [];
+    let swapped = false;
     try {
         for (const config of feeds) {
             cleanupPaths.push(...await processFeed(config, shadow, tempDir, log));
         }
         await swapDb(shadow, shadowPath);
+        swapped = true;
     } finally {
+        if (!swapped) {
+            for (const suffix of ['', '-shm', '-wal']) {
+                await unlink(shadowPath + suffix).catch(() => {});
+            }
+        }
         await Promise.all(cleanupPaths.map(p => rm(p, { recursive: true, force: true })));
     }
 

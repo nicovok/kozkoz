@@ -33,7 +33,7 @@ async function runAsService(): Promise<void> {
     initBridge();
 
     let feeds = await loadFeedConfig();
-    let rtFeeds: RtFeedConfig[] = await loadRtFeedConfig();
+    const rtFeeds: RtFeedConfig[] = await loadRtFeedConfig();
     log.log(`Loaded ${feeds.length} feed(s), ${rtFeeds.length} RT feed(s)`);
 
     const schedule = Bun.env.REFRESH_CRON ?? '@hourly';

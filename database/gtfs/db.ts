@@ -1,6 +1,6 @@
 import Database from 'bun:sqlite';
 import { mkdir, rename, symlink, unlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { DbNotInitializedError, Logger } from '@core';
 import { DB_DIR, DB_NAME, makeTimestamp, applyPragmas, symlinkPath } from '../db';
 import { GTFS_SCHEMA_VERSION, getSchemaVersion } from './schema';
@@ -91,4 +91,17 @@ export async function swapDb(shadow: Database, shadowPath: string): Promise<void
     _db = new Database(symlinkPath, { readwrite: true });
     applyPragmas(_db);
     log.log(`Active DB: ${shadowPath} (schema v${getSchemaVersion(_db)})`);
+
+    await pruneOldDbFiles(shadowPath);
+}
+
+async function pruneOldDbFiles(keepPath: string): Promise<void> {
+    const files = await listTimestampedFiles();
+    const keepName = basename(keepPath);
+    for (const filename of files) {
+        if (filename === keepName) continue;
+        for (const suffix of ['', '-shm', '-wal']) {
+            await unlink(join(DB_DIR, filename + suffix)).catch(() => {});
+        }
+    }
 }

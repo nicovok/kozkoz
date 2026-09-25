@@ -43,7 +43,7 @@ export async function* parseCsv<T extends Record<string, string>>(filePath: stri
 
         if (headers === null) {
             const raw = parseCsvLine(line);
-            raw[0] = raw[0]?.replace(/^﻿/, '') ?? ''; // strip UTF-8 BOM
+            raw[0] = raw[0]?.replace(/^\uFEFF/, '') ?? ''; // strip UTF-8 BOM
             headers = raw.map((header) => header.trim());
             continue;
         }
