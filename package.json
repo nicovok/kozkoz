@@ -2,6 +2,7 @@
     "name": "kozkoz",
     "module": "main.ts",
     "type": "module",
+    "license": "PolyForm-Noncommercial-1.0.0",
     "private": true,
     "scripts": {
         "build": "bun build --compile main.ts --outfile kozkoz",
