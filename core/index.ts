@@ -9,6 +9,7 @@ export type { RtFeedConfig } from './rt-config';
 export { loadRtFeedConfig } from './rt-config';
 
 export { Logger, initLogger } from './logger';
+export { printBanner } from './banner';
 
 export {
     ConfigError,

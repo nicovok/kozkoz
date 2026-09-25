@@ -1,4 +1,4 @@
-import { loadFeedConfig, loadRtFeedConfig, initLogger, Logger, type FeedConfig, type RtFeedConfig } from '@core';
+import { loadFeedConfig, loadRtFeedConfig, initLogger, printBanner, Logger, type FeedConfig, type RtFeedConfig } from '@core';
 import { initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@database';
 import { runPipeline } from '@gtfs';
 import { pollAllRtFeeds } from '@gtfs-rt';
@@ -23,6 +23,7 @@ async function spawnPipeline(feeds: FeedConfig[]): Promise<void> {
 
 
 async function runAsService(): Promise<void> {
+    printBanner();
     initLogger();
     const log = new Logger('main');
 
