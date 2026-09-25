@@ -1,10 +1,10 @@
 {
-    "name": "transcore",
+    "name": "kozkoz",
     "module": "main.ts",
     "type": "module",
     "private": true,
     "scripts": {
-        "build": "bun build --compile main.ts --outfile transcore",
+        "build": "bun build --compile main.ts --outfile kozkoz",
         "dev": "bun run main.ts",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
