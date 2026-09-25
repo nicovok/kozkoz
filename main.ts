@@ -37,7 +37,7 @@ async function runAsService(): Promise<void> {
     log.log(`Loaded ${feeds.length} feed(s), ${rtFeeds.length} RT feed(s)`);
 
     const schedule = Bun.env.REFRESH_CRON ?? '@hourly';
-    const rtPollCron = Bun.env.RT_POLL_CRON ?? '*/30 * * * * *';
+    const rtPollCron = Bun.env.RT_POLL_CRON ?? '* * * * *';
     Bun.cron(rtPollCron, () => pollAllRtFeeds(rtFeeds, log.child('rt-poller')));
 
     const refresh = async () => {
