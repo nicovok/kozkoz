@@ -37,5 +37,11 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # feed config may contain Bearer tokens — use feeds.txt.example as template
 feeds.txt
 
+# RT feed config may contain Bearer tokens — use rt-feeds.json.example as template
+rt-feeds.json
+
+# runtime database files
+data/
+
 # local security/audit reports
 .gstack
