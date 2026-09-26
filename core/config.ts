@@ -1,15 +1,3 @@
-/*
-Feed config format (feeds.txt), pipe-separated:
-  [id]|[url or path]|[auth?]
-
-- id: unique identifier, used to namespace GTFS entity IDs when merging
-- url or path: https://... for remote, or an absolute/relative local path
-- auth: optional Bearer token (sent as Authorization: Bearer <token>)
-
-Lines starting with # are comments. Empty lines are ignored.
-The file path defaults to feeds.txt in CWD; override with FEEDS_FILE env var.
-*/
-
 import { ConfigError } from './errors';
 
 export interface FeedSource {
@@ -26,48 +14,75 @@ export type FeedConfig = {
     source: FeedSourceConfig;
 };
 
-function parseLine(line: string, lineNumber: number): FeedConfig {
-    const parts = line.split('|');
-    if (parts.length < 2) {
-        throw new ConfigError(`feeds.txt:${lineNumber}: expected at least 2 fields, got ${parts.length}`);
+export type RtFeedConfig = {
+    id: string;
+    vehiclePositionsUrl?: string;
+    tripUpdatesUrl?: string;
+    serviceAlertsUrl?: string;
+    auth?: string;
+};
+
+export type AppConfig = {
+    feeds: FeedConfig[];
+    rtFeeds: RtFeedConfig[];
+};
+
+export const CONFIG_FILE = Bun.env.CONFIG_FILE ?? 'kozkoz.toml';
+
+function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
+    const id = raw['id'];
+    const url = raw['url'];
+    const path = raw['path'];
+    const auth = raw['auth'];
+
+    if (typeof id !== 'string' || !id) {
+        throw new ConfigError(`feeds[${index}]: id must be a non-empty string`);
+    }
+    if (typeof url !== 'string' && typeof path !== 'string') {
+        throw new ConfigError(`feeds[${index}]: either url or path is required`);
     }
 
-    const id = parts[0]!.trim();
-    const sourceStr = parts[1]!.trim();
-    const auth = parts[2]?.trim() || undefined;
-
-    if (!id) throw new ConfigError(`feeds.txt:${lineNumber}: id cannot be empty`);
-    if (!sourceStr) throw new ConfigError(`feeds.txt:${lineNumber}: url/path cannot be empty`);
-
-
-    const source: FeedSourceConfig =
-        sourceStr.startsWith('http://') || sourceStr.startsWith('https://')
-            ? { type: 'remote', url: sourceStr, ...(auth ? { auth } : {}) }
-            : { type: 'local', path: sourceStr };
+    const source: FeedSourceConfig = typeof url === 'string'
+        ? { type: 'remote', url, ...(typeof auth === 'string' ? { auth } : {}) }
+        : { type: 'local', path: path as string };
 
     return { id, source };
 }
 
-export async function loadFeedConfig(): Promise<FeedConfig[]> {
-    const feedsPath = Bun.env.FEEDS_FILE ?? 'feeds.txt';
-    const file = Bun.file(feedsPath);
+function parseRtFeed(raw: Record<string, unknown>, index: number): RtFeedConfig {
+    const id = raw['id'];
+    if (typeof id !== 'string' || !id) {
+        throw new ConfigError(`rt_feeds[${index}]: id must be a non-empty string`);
+    }
 
+    const result: RtFeedConfig = { id };
+    if (typeof raw['vehicle_positions_url'] === 'string') result.vehiclePositionsUrl = raw['vehicle_positions_url'];
+    if (typeof raw['trip_updates_url'] === 'string') result.tripUpdatesUrl = raw['trip_updates_url'];
+    if (typeof raw['service_alerts_url'] === 'string') result.serviceAlertsUrl = raw['service_alerts_url'];
+    if (typeof raw['auth'] === 'string') result.auth = raw['auth'];
+
+    return result;
+}
+
+export async function loadConfig(): Promise<AppConfig> {
+    const file = Bun.file(CONFIG_FILE);
     if (!(await file.exists())) {
-        throw new ConfigError(`Feed config file not found: ${feedsPath}`);
+        throw new ConfigError(`Config file not found: ${CONFIG_FILE}`);
     }
 
     const text = await file.text();
-    const feeds: FeedConfig[] = [];
+    const raw = Bun.TOML.parse(text) as Record<string, unknown>;
 
-    for (const [i, rawLine] of text.split('\n').entries()) {
-        const line = rawLine.trim();
-        if (!line || line.startsWith('#')) continue;
-        feeds.push(parseLine(line, i + 1));
+    const rawFeeds = raw['feeds'];
+    if (!Array.isArray(rawFeeds) || rawFeeds.length === 0) {
+        throw new ConfigError(`No feeds defined in ${CONFIG_FILE}`);
     }
+    const feeds = rawFeeds.map((f, i) => parseFeed(f as Record<string, unknown>, i));
 
-    if (feeds.length === 0) {
-        throw new ConfigError(`No feeds defined in ${feedsPath}`);
-    }
+    const rawRtFeeds = raw['rt_feeds'];
+    const rtFeeds = Array.isArray(rawRtFeeds)
+        ? rawRtFeeds.map((f, i) => parseRtFeed(f as Record<string, unknown>, i))
+        : [];
 
-    return feeds;
+    return { feeds, rtFeeds };
 }
