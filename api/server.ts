@@ -10,6 +10,7 @@ export function startServer(api: ApiConfig, logger: Logger): void {
             if (req.method === 'OPTIONS') {
                 return new Response(null, { status: 204, headers: getCorsHeaders() });
             }
+            return new Response('Not Found', { status: 404 });
         },
     });
     logger.log(`Listening on http://localhost:${api.port}`);
