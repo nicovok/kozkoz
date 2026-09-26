@@ -6,13 +6,17 @@ import { rtDbPath } from './rt/db';
 
 let _bridge: Database | null = null;
 
-export function initBridge(): void {
-    if (!existsSync(symlinkPath)) return; // no GTFS DB yet — first run, wait for pipeline
+function openConnection(): Database {
     const db = new Database(symlinkPath, { readonly: true });
     applyReadPragmas(db);
     db.run(`ATTACH '${rtDbPath}' AS rt`);
     db.run(`PRAGMA rt.cache_size = -32000`);
-    _bridge = db;
+    return db;
+}
+
+export function initBridge(): void {
+    if (!existsSync(symlinkPath)) return; // no GTFS DB yet — first run, wait for pipeline
+    _bridge = openConnection();
 }
 
 export function getDb(): Database {
@@ -21,7 +25,15 @@ export function getDb(): Database {
 }
 
 // Re-opens the bridge after the pipeline swaps the GTFS symlink to a new build.
+// Opens the new connection before closing the old one so _bridge is never null mid-swap.
 export function refreshBridge(): void {
-    _bridge?.close();
-    initBridge();
+    if (!existsSync(symlinkPath)) {
+        _bridge?.close();
+        _bridge = null;
+        return;
+    }
+    const next = openConnection();
+    const old = _bridge;
+    _bridge = next;
+    old?.close();
 }
