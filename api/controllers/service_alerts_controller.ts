@@ -85,9 +85,27 @@ export function listServiceAlertsHistory(req: AppRequest, db: Database): Respons
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const data = (db.query(`
-        SELECT sa.* FROM rt.service_alerts sa ${where}
+        SELECT
+            sa.id, sa.alert_id, sa.feed_id, sa.cause, sa.effect,
+            sa.active_start, sa.active_end,
+            sa.header_text, sa.description_text, sa.url, sa.observed_at,
+            COALESCE(
+                json_group_array(json_object(
+                    'route_id',         sae.route_id,
+                    'route_type',       sae.route_type,
+                    'trip_id',          sae.trip_id,
+                    'stop_id',          sae.stop_id,
+                    'route_short_name', r.route_short_name,
+                    'route_long_name',  r.route_long_name
+                )) FILTER (WHERE sae.id IS NOT NULL),
+                '[]'
+            ) AS informed_entities
+        FROM rt.service_alerts sa ${where}
+        LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
+        LEFT JOIN routes r ON r.route_id = sa.feed_id || ':' || sae.route_id
+        GROUP BY sa.id
         ORDER BY sa.observed_at DESC LIMIT ? OFFSET ?
-    `).all(...params, limit, offset) as RawAlertRow[]).map(parseAlertTexts);
+    `).all(...params, limit, offset) as RawAlertRow[]).map(parseAlert);
 
     const { total } = db.query(`
         SELECT COUNT(*) AS total FROM rt.service_alerts sa ${where}
