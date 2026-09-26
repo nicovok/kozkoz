@@ -2,11 +2,11 @@ export type {
     FeedConfig,
     FeedSource,
     FeedSourceConfig,
+    RtFeedConfig,
+    AppConfig,
 } from './config';
-export { loadFeedConfig } from './config';
-
-export type { RtFeedConfig } from './rt-config';
-export { loadRtFeedConfig } from './rt-config';
+export { loadConfig, CONFIG_FILE } from './config';
+export { bootstrapConfig } from './bootstrap';
 
 export { Logger, initLogger } from './logger';
 export { printBanner } from './banner';
