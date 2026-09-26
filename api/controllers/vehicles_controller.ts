@@ -43,7 +43,9 @@ export function getVehicle(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
     const { feedId } = parseVehicleDetailQuery(new URL(req.url));
 
-    const row = db.query(`SELECT * FROM rt.vehicles WHERE vehicle_id = ? AND feed_id = ?`).get(id, feedId);
+    const row = db.query(
+        `${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ? AND v.feed_id = ?`
+    ).get(id, feedId);
 
     if (!row) throw new NotFoundError(`Vehicle not found: ${id}`);
 
