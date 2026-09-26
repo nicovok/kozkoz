@@ -1,7 +1,8 @@
 import type Database from 'bun:sqlite';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { DB_DIR } from '@core';
 
-export const DB_DIR = resolve(Bun.env.DB_DIR ?? './data');
+export { DB_DIR };
 export const DB_NAME = Bun.env.DB_NAME ?? 'kozkoz';
 export const symlinkPath = join(DB_DIR, `${DB_NAME}.db`);
 

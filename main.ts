@@ -1,4 +1,4 @@
-import { loadFeedConfig, loadRtFeedConfig, initLogger, printBanner, Logger, type FeedConfig, type RtFeedConfig } from '@core';
+import { loadConfig, bootstrapConfig, CONFIG_FILE, initLogger, printBanner, Logger, type FeedConfig } from '@core';
 import { initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@database';
 import { runPipeline } from '@gtfs';
 import { pollAllRtFeeds } from '@gtfs-rt';
@@ -33,13 +33,17 @@ async function runAsService(): Promise<void> {
     initLogger();
     const log = new Logger('main');
 
+    if (await bootstrapConfig()) {
+        log.log(`Config created at ${CONFIG_FILE}. Fill it in and restart.`);
+        process.exit(0);
+    }
+
     startServer(log.child('server'));
     await initGtfsDb();
     await initRtDb();
     initBridge();
 
-    let feeds = await loadFeedConfig();
-    const rtFeeds: RtFeedConfig[] = await loadRtFeedConfig();
+    let { feeds, rtFeeds } = await loadConfig();
     log.log(`Loaded ${feeds.length} feed(s), ${rtFeeds.length} RT feed(s)`);
 
     const schedule = Bun.env.REFRESH_CRON ?? '@hourly';
@@ -48,9 +52,9 @@ async function runAsService(): Promise<void> {
 
     const refresh = async () => {
         try {
-            feeds = await loadFeedConfig();
+            ({ feeds, rtFeeds } = await loadConfig());
         } catch (err) {
-            log.error('Config reload failed, using previous feeds:', err);
+            log.error('Config reload failed, using previous config:', err);
         }
         try {
             await spawnPipeline(feeds);
@@ -69,6 +73,7 @@ async function runAsPipeline(): Promise<void> {
     initLogger();
     const log = new Logger('pipeline');
     const feeds = JSON.parse(Bun.env.PIPELINE_FEEDS ?? '[]') as FeedConfig[];
+    if (!Array.isArray(feeds)) throw new Error('PIPELINE_FEEDS must be a JSON array');
     await runPipeline(feeds, log);
 }
 

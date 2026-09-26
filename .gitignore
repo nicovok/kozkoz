@@ -34,11 +34,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 
-# feed config may contain Bearer tokens — use feeds.txt.example as template
-feeds.txt
-
-# RT feed config may contain Bearer tokens — use rt-feeds.json.example as template
-rt-feeds.json
+# config may contain Bearer tokens — auto-created on first run
+kozkoz.toml
 
 # runtime database files
 data/
