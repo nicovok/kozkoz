@@ -1,5 +1,6 @@
-import { loadConfig, bootstrapConfig, CONFIG_FILE, initLogger, printBanner, Logger, type FeedConfig } from '@core';
-import { initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@database';
+import { loadConfig, bootstrapConfig, CONFIG_FILE, initLogger, openLogFile, printBanner, Logger, type FeedConfig } from '@core';
+import { initCors } from '@api';
+import { initDatabaseConfig, initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@database';
 import { runPipeline } from '@gtfs';
 import { pollAllRtFeeds } from '@gtfs-rt';
 import { startServer } from '@api';
@@ -38,27 +39,30 @@ async function runAsService(): Promise<void> {
         process.exit(0);
     }
 
-    startServer(log.child('server'));
+    let config = await loadConfig();
+    log.log(`Loaded ${config.feeds.length} feed(s), ${config.rtFeeds.length} RT feed(s)`);
+
+    initDatabaseConfig(config.database.dir, config.database.name);
+    if (config.logging.file) openLogFile(config.logging.file);
+    initCors(config.api.corsOrigin);
+    startServer(config.api, log.child('server'));
     await initGtfsDb();
     await initRtDb();
     initBridge();
 
-    let { feeds, rtFeeds } = await loadConfig();
-    log.log(`Loaded ${feeds.length} feed(s), ${rtFeeds.length} RT feed(s)`);
-
-    const schedule = Bun.env.REFRESH_CRON ?? '@hourly';
-    const rtPollCron = Bun.env.RT_POLL_CRON ?? '* * * * *';
-    Bun.cron(rtPollCron, () => pollAllRtFeeds(rtFeeds, log.child('rt-poller')));
+    const { refreshCron, rtPollCron } = config.pipeline;
+    Bun.cron(rtPollCron, () => pollAllRtFeeds(config.rtFeeds, log.child('rt-poller')));
 
     const refresh = async () => {
         try {
-            ({ feeds, rtFeeds } = await loadConfig());
+            config = await loadConfig();
+            initCors(config.api.corsOrigin);
         } catch (err) {
             log.error('Config reload failed, using previous config:', err);
         }
         try {
-            await spawnPipeline(feeds);
-            await afterPipelineSwap(schedule, log);
+            await spawnPipeline(config.feeds);
+            await afterPipelineSwap(refreshCron, log);
         } catch (err) {
             log.error('Pipeline failed:', err);
         }

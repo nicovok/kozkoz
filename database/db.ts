@@ -1,10 +1,17 @@
 import type Database from 'bun:sqlite';
-import { join } from 'node:path';
-import { DB_DIR } from '@core';
+import { join, resolve } from 'node:path';
 
-export { DB_DIR };
-export const DB_NAME = Bun.env.DB_NAME ?? 'kozkoz';
-export const symlinkPath = join(DB_DIR, `${DB_NAME}.db`);
+export let DB_DIR      = resolve('./data');
+export let DB_NAME     = 'kozkoz';
+export let symlinkPath = join(DB_DIR, `${DB_NAME}.db`);
+export let rtDbPath    = join(DB_DIR, `${DB_NAME}-rt.db`);
+
+export function initDatabaseConfig(dir: string, name: string): void {
+    DB_DIR      = dir;
+    DB_NAME     = name;
+    symlinkPath = join(dir, `${name}.db`);
+    rtDbPath    = join(dir, `${name}-rt.db`);
+}
 
 // Returns a filesystem-safe timestamp: ISO-8601 with colons replaced, e.g. 2026-09-17T10-30-00Z
 export function makeTimestamp(): string {

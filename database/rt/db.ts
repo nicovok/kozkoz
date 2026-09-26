@@ -1,13 +1,10 @@
 import Database from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
 import { DbNotInitializedError, Logger } from '@core';
-import { DB_DIR, DB_NAME, applyPragmas } from '../db';
+import { DB_DIR, applyPragmas, rtDbPath } from '../db';
 import { applyRtSchema } from './schema';
 
 const log = new Logger('db');
-
-export const rtDbPath = join(DB_DIR, `${DB_NAME}-rt.db`);
 
 let _rtDb: Database | null = null;
 
