@@ -1,5 +1,6 @@
 import { pipe, withDb, withErrors } from './middleware';
 
+import * as healthController from './controllers/health_controller';
 import * as databasesController from './controllers/databases_controller';
 import * as feedsController from './controllers/feeds_controller';
 import * as routesController from './controllers/routes_controller';
@@ -11,6 +12,9 @@ import * as vehiclesController from './controllers/vehicles_controller';
 import * as serviceAlertsController from './controllers/service_alerts_controller';
 
 export const routes = {
+    // --- Health ---
+    '/health': { GET: pipe(healthController.health, withErrors) },
+
     // --- Database versions ---
     '/api/databases':                   { GET: pipe(databasesController.list,             withErrors) },
     '/api/databases/:version/download': { GET: pipe(databasesController.download,         withErrors) },
