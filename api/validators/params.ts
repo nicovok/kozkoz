@@ -15,7 +15,8 @@ export function parseIntParam(
 
 export function parseDateParam(name: string, value: string | null): string | null {
     if (value === null) return null;
-    if (isNaN(Date.parse(value))) throw new BadRequestError(`${name} must be a valid date`);
+    if (isNaN(Date.parse(value)))
+        throw new BadRequestError(`${name} must be a valid ISO 8601 date (e.g. 2024-01-15T12:00:00Z or 2024-01-15)`);
     return value;
 }
 
