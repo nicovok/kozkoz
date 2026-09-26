@@ -72,8 +72,12 @@ async function runAsPipeline(): Promise<void> {
     await runPipeline(feeds, log);
 }
 
-if (process.argv.includes('--pipeline')) {
-    await runAsPipeline();
-} else {
-    await runAsService();
+async function main(): Promise<void> {
+    if (process.argv.includes('--pipeline')) {
+        await runAsPipeline();
+    } else {
+        await runAsService();
+    }
 }
+
+await main();
