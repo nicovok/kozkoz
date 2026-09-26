@@ -12,7 +12,7 @@ function resolveCmd(...args: string[]): string[] {
 }
 
 async function spawnPipeline(feeds: FeedConfig[]): Promise<void> {
-    const proc = Bun.spawn(resolveCmd('--pipeline'), {
+    const proc = Bun.spawn(resolveCmd('--role=pipeline'), {
         stdout: 'inherit',
         stderr: 'inherit',
         env: { ...process.env, PIPELINE_FEEDS: JSON.stringify(feeds) },
@@ -72,12 +72,17 @@ async function runAsPipeline(): Promise<void> {
     await runPipeline(feeds, log);
 }
 
+const ROLES: Record<string, () => Promise<void>> = {
+    service:  runAsService,
+    pipeline: runAsPipeline,
+};
+
 async function main(): Promise<void> {
-    if (process.argv.includes('--pipeline')) {
-        await runAsPipeline();
-    } else {
-        await runAsService();
-    }
+    const arg = process.argv.find(a => a.startsWith('--role='));
+    const roleName = arg?.slice('--role='.length) ?? 'service';
+    const run = ROLES[roleName];
+    if (!run) throw new Error(`Unknown role: "${roleName}". Available: ${Object.keys(ROLES).join(', ')}`);
+    await run();
 }
 
 await main();
