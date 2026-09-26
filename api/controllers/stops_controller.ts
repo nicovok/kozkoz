@@ -2,8 +2,8 @@ import type Database from 'bun:sqlite';
 import { NotFoundError } from '../errors';
 import { json, queryList } from '../response';
 import type { AppRequest } from '../types';
-import { stopTimesWithRt } from './queries';
-import { parseListQuery } from '../validators';
+import { stopTimesWithRt, stopTimesCount } from './queries';
+import { parseListQuery, parsePagination } from '../validators';
 
 const STOP_STOP_TIMES_WITH_RT = stopTimesWithRt('stop_id', 'arrival_time');
 
@@ -25,14 +25,16 @@ export function getStop(req: AppRequest, db: Database): Response {
     return json(row);
 }
 
-// GET /api/stops/:id/stop_times — params: id (stop_id)
+// GET /api/stops/:id/stop_times — params: id (stop_id), query: limit?, offset?
 export function getStopStopTimes(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
     const stop = db.query('SELECT stop_id FROM stops WHERE stop_id = ?').get(id);
 
     if (!stop) throw new NotFoundError(`Stop not found: ${id}`);
 
-    const data = db.query(STOP_STOP_TIMES_WITH_RT).all(id);
+    const { limit, offset } = parsePagination(new URL(req.url));
+    const data = db.query(STOP_STOP_TIMES_WITH_RT).all(id, limit, offset);
+    const { total } = db.query(stopTimesCount('stop_id')).get(id) as { total: number };
 
-    return json(data);
+    return json({ data, total, limit, offset });
 }

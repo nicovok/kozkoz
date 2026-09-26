@@ -25,5 +25,10 @@ export function stopTimesWithRt(filterColumn: 'trip_id' | 'stop_id', orderBy: 's
             ELSE NULL END AS rt_departure_time
     FROM base
     ORDER BY ${orderBy}
+    LIMIT ? OFFSET ?
 `;
+}
+
+export function stopTimesCount(filterColumn: 'trip_id' | 'stop_id'): string {
+    return `SELECT COUNT(*) as total FROM stop_times WHERE ${filterColumn} = ?`;
 }

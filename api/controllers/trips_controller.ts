@@ -2,8 +2,9 @@ import type Database from 'bun:sqlite';
 import { NotFoundError } from '../errors';
 import { json, queryList } from '../response';
 import type { AppRequest } from '../types';
-import { stopTimesWithRt } from './queries';
+import { stopTimesWithRt, stopTimesCount } from './queries';
 import { parseTripListQuery } from '../validators';
+import { parsePagination } from '../validators';
 
 const TRIP_STOP_TIMES_WITH_RT = stopTimesWithRt('trip_id', 'stop_sequence');
 
@@ -28,16 +29,18 @@ export function getTrip(req: AppRequest, db: Database): Response {
     return json(row);
 }
 
-// GET /api/trips/:id/stop_times — params: id (trip_id)
+// GET /api/trips/:id/stop_times — params: id (trip_id), query: limit?, offset?
 export function getTripStopTimes(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
     const trip = db.query('SELECT trip_id FROM trips WHERE trip_id = ?').get(id);
 
     if (!trip) throw new NotFoundError(`Trip not found: ${id}`);
 
-    const data = db.query(TRIP_STOP_TIMES_WITH_RT).all(id);
+    const { limit, offset } = parsePagination(new URL(req.url));
+    const data = db.query(TRIP_STOP_TIMES_WITH_RT).all(id, limit, offset);
+    const { total } = db.query(stopTimesCount('trip_id')).get(id) as { total: number };
 
-    return json(data);
+    return json({ data, total, limit, offset });
 }
 
 // GET /api/trips/:id/shape — params: id (trip_id)
