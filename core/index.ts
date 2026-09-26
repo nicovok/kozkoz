@@ -3,12 +3,16 @@ export type {
     FeedSource,
     FeedSourceConfig,
     RtFeedConfig,
+    ApiConfig,
+    DatabaseConfig,
+    PipelineConfig,
+    LoggingConfig,
     AppConfig,
 } from './config';
-export { loadConfig, CONFIG_FILE, DB_DIR } from './config';
+export { loadConfig, CONFIG_FILE } from './config';
 export { bootstrapConfig } from './bootstrap';
 
-export { Logger, initLogger } from './logger';
+export { Logger, initLogger, openLogFile } from './logger';
 export { printBanner } from './banner';
 
 export {

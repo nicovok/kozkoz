@@ -2,7 +2,6 @@ import { resolve } from 'node:path';
 import { ConfigError } from './errors';
 
 export const CONFIG_FILE = Bun.env.CONFIG_FILE ?? 'kozkoz.toml';
-export const DB_DIR = resolve(Bun.env.DB_DIR ?? './data');
 
 export interface FeedSource {
     fetch(feedId: string, tempDir: string): Promise<string>;
@@ -26,9 +25,32 @@ export type RtFeedConfig = {
     auth?: string;
 };
 
+export type ApiConfig = {
+    port: number;
+    corsOrigin: string;
+};
+
+export type DatabaseConfig = {
+    dir: string;
+    name: string;
+};
+
+export type PipelineConfig = {
+    refreshCron: string;
+    rtPollCron: string;
+};
+
+export type LoggingConfig = {
+    file: string | null;
+};
+
 export type AppConfig = {
     feeds: FeedConfig[];
     rtFeeds: RtFeedConfig[];
+    api: ApiConfig;
+    database: DatabaseConfig;
+    pipeline: PipelineConfig;
+    logging: LoggingConfig;
 };
 
 function requireString(raw: Record<string, unknown>, field: string, ctx: string): string {
@@ -89,5 +111,34 @@ export async function loadConfig(): Promise<AppConfig> {
         ? rawRtFeeds.map((f, i) => parseRtFeed(f as Record<string, unknown>, i))
         : [];
 
-    return { feeds, rtFeeds };
+    const sec = (key: string): Record<string, unknown> => {
+        const val = raw[key];
+        return typeof val === 'object' && val !== null ? val as Record<string, unknown> : {};
+    };
+
+    const rawApi      = sec('api');
+    const rawDatabase = sec('database');
+    const rawPipeline = sec('pipeline');
+    const rawLogging  = sec('logging');
+
+    const api: ApiConfig = {
+        port:       typeof rawApi['port'] === 'number' && rawApi['port'] > 0 ? rawApi['port'] : 3000,
+        corsOrigin: typeof rawApi['cors_origin'] === 'string' && rawApi['cors_origin'] ? rawApi['cors_origin'] : '*',
+    };
+
+    const database: DatabaseConfig = {
+        dir:  resolve(typeof rawDatabase['dir']  === 'string' && rawDatabase['dir']  ? rawDatabase['dir']  : './data'),
+        name: typeof rawDatabase['name'] === 'string' && rawDatabase['name'] ? rawDatabase['name'] : 'kozkoz',
+    };
+
+    const pipeline: PipelineConfig = {
+        refreshCron: typeof rawPipeline['refresh_cron'] === 'string' && rawPipeline['refresh_cron'] ? rawPipeline['refresh_cron'] : '@hourly',
+        rtPollCron:  typeof rawPipeline['rt_poll_cron'] === 'string' && rawPipeline['rt_poll_cron'] ? rawPipeline['rt_poll_cron'] : '* * * * *',
+    };
+
+    const logging: LoggingConfig = {
+        file: typeof rawLogging['file'] === 'string' && rawLogging['file'] ? rawLogging['file'] : null,
+    };
+
+    return { feeds, rtFeeds, api, database, pipeline, logging };
 }
