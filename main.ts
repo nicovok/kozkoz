@@ -21,6 +21,12 @@ async function spawnPipeline(feeds: FeedConfig[]): Promise<void> {
     if (code !== 0) throw new Error(`Pipeline process exited with code ${code}`);
 }
 
+async function afterPipelineSwap(schedule: string, log: Logger): Promise<void> {
+    reopenGtfsDb();
+    refreshBridge();
+    const nextRun = Bun.cron.parse(schedule);
+    if (nextRun) log.log(`Next import due at: ${nextRun.toISOString()}`);
+}
 
 async function runAsService(): Promise<void> {
     printBanner();
@@ -48,10 +54,7 @@ async function runAsService(): Promise<void> {
         }
         try {
             await spawnPipeline(feeds);
-            reopenGtfsDb();
-            refreshBridge();
-            const nextRun = Bun.cron.parse(schedule);
-            if (nextRun) log.log(`Next import due at: ${nextRun.toISOString()}`);
+            await afterPipelineSwap(schedule, log);
         } catch (err) {
             log.error('Pipeline failed:', err);
         }
