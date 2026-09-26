@@ -3,6 +3,13 @@ import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
 import { parseListQuery, parseVehicleDetailQuery, parseVehiclePositionsQuery } from '../validators';
+import { addCurrentStatusLabel, addRouteTypeLabel } from './enums';
+
+type VehicleRow = { current_status?: number | null; route_type?: number | null; [key: string]: unknown };
+type PositionRow = { current_status?: number | null; [key: string]: unknown };
+
+function enrichVehicle(row: VehicleRow) { return addRouteTypeLabel(addCurrentStatusLabel(row)); }
+function enrichPosition(row: PositionRow) { return addCurrentStatusLabel(row); }
 
 const VEHICLES_WITH_LAST_POSITION = `
     SELECT
@@ -27,9 +34,9 @@ export function listVehicles(req: AppRequest, db: Database): Response {
     const feedFilter = feedId ? 'WHERE v.feed_id = ?' : '';
     const params: (string | number)[] = feedId ? [feedId] : [];
 
-    const data = db.query(
+    const data = (db.query(
         `${VEHICLES_WITH_LAST_POSITION} ${feedFilter} ORDER BY v.last_seen DESC LIMIT ? OFFSET ?`
-    ).all(...params, limit, offset);
+    ).all(...params, limit, offset) as VehicleRow[]).map(enrichVehicle);
 
     const { total } = db.query(`
         SELECT COUNT(*) AS total FROM rt.vehicles v ${feedFilter}
@@ -45,11 +52,11 @@ export function getVehicle(req: AppRequest, db: Database): Response {
 
     const row = db.query(
         `${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ? AND v.feed_id = ?`
-    ).get(id, feedId);
+    ).get(id, feedId) as VehicleRow | null;
 
     if (!row) throw new NotFoundError(`Vehicle not found: ${id}`);
 
-    return json(row);
+    return json(enrichVehicle(row));
 }
 
 // GET /api/vehicles/:id/positions — params: id, query: feed_id (required), since?, until?, limit?, offset?
@@ -68,10 +75,10 @@ export function getVehiclePositions(req: AppRequest, db: Database): Response {
 
     const where = `WHERE ${conditions.join(' AND ')}`;
 
-    const data = db.query(`
+    const data = (db.query(`
         SELECT * FROM rt.vehicle_positions ${where}
         ORDER BY observed_at DESC LIMIT ? OFFSET ?
-    `).all(...params, limit, offset);
+    `).all(...params, limit, offset) as PositionRow[]).map(enrichPosition);
 
     const { total } = db.query(`
         SELECT COUNT(*) AS total FROM rt.vehicle_positions ${where}

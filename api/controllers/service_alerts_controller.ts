@@ -2,12 +2,15 @@ import type Database from 'bun:sqlite';
 import { json } from '../response';
 import type { AppRequest } from '../types';
 import { parseServiceAlertHistoryQuery } from '../validators';
+import { addAlertLabels } from './enums';
 
 type RawAlertRow = {
     informed_entities: string | null;
     header_text: string | null;
     description_text: string | null;
     url: string | null;
+    cause?: number | null;
+    effect?: number | null;
     [key: string]: unknown;
 };
 
@@ -21,10 +24,10 @@ function parseAlertTexts(row: RawAlertRow) {
 }
 
 function parseAlert(row: RawAlertRow) {
-    return {
+    return addAlertLabels({
         ...parseAlertTexts(row),
         informed_entities: JSON.parse(row.informed_entities ?? '[]'),
-    };
+    });
 }
 
 const ACTIVE_SERVICE_ALERTS = `
