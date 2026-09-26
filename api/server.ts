@@ -1,18 +1,16 @@
-import type { Logger } from '@core';
-import { CORS_HEADERS } from './middleware';
+import type { ApiConfig, Logger } from '@core';
+import { getCorsHeaders } from './middleware';
 import { routes } from './routes';
 
-const API_PORT = parseInt(Bun.env.API_PORT ?? '3000', 10);
-
-export function startServer(logger: Logger): void {
+export function startServer(api: ApiConfig, logger: Logger): void {
     Bun.serve({
-        port: API_PORT,
+        port: api.port,
         routes,
         fetch(req) {
             if (req.method === 'OPTIONS') {
-                return new Response(null, { status: 204, headers: CORS_HEADERS });
+                return new Response(null, { status: 204, headers: getCorsHeaders() });
             }
         },
     });
-    logger.log(`Listening on http://localhost:${API_PORT}`);
+    logger.log(`Listening on http://localhost:${api.port}`);
 }
