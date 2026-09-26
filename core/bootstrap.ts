@@ -1,7 +1,5 @@
 import { mkdir } from 'node:fs/promises';
-import { CONFIG_FILE } from './config';
-
-const DB_DIR = Bun.env.DB_DIR ?? './data';
+import { CONFIG_FILE, DB_DIR } from './config';
 
 const TEMPLATE = `\
 # kozkoz.toml — fill in the feed URLs and restart.

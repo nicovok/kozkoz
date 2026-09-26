@@ -5,7 +5,7 @@ export type {
     RtFeedConfig,
     AppConfig,
 } from './config';
-export { loadConfig, CONFIG_FILE } from './config';
+export { loadConfig, CONFIG_FILE, DB_DIR } from './config';
 export { bootstrapConfig } from './bootstrap';
 
 export { Logger, initLogger } from './logger';

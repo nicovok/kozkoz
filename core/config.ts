@@ -1,4 +1,8 @@
+import { resolve } from 'node:path';
 import { ConfigError } from './errors';
+
+export const CONFIG_FILE = Bun.env.CONFIG_FILE ?? 'kozkoz.toml';
+export const DB_DIR = resolve(Bun.env.DB_DIR ?? './data');
 
 export interface FeedSource {
     fetch(feedId: string, tempDir: string): Promise<string>;
@@ -27,19 +31,23 @@ export type AppConfig = {
     rtFeeds: RtFeedConfig[];
 };
 
-export const CONFIG_FILE = Bun.env.CONFIG_FILE ?? 'kozkoz.toml';
+function requireString(raw: Record<string, unknown>, field: string, ctx: string): string {
+    const val = raw[field];
+    if (typeof val !== 'string' || !val) {
+        throw new ConfigError(`${ctx}: ${field} must be a non-empty string`);
+    }
+    return val;
+}
 
 function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
-    const id = raw['id'];
+    const ctx = `feeds[${index}]`;
+    const id = requireString(raw, 'id', ctx);
     const url = raw['url'];
     const path = raw['path'];
     const auth = raw['auth'];
 
-    if (typeof id !== 'string' || !id) {
-        throw new ConfigError(`feeds[${index}]: id must be a non-empty string`);
-    }
     if (typeof url !== 'string' && typeof path !== 'string') {
-        throw new ConfigError(`feeds[${index}]: either url or path is required`);
+        throw new ConfigError(`${ctx}: either url or path is required`);
     }
 
     const source: FeedSourceConfig = typeof url === 'string'
@@ -50,10 +58,7 @@ function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
 }
 
 function parseRtFeed(raw: Record<string, unknown>, index: number): RtFeedConfig {
-    const id = raw['id'];
-    if (typeof id !== 'string' || !id) {
-        throw new ConfigError(`rt_feeds[${index}]: id must be a non-empty string`);
-    }
+    const id = requireString(raw, 'id', `rt_feeds[${index}]`);
 
     const result: RtFeedConfig = { id };
     if (typeof raw['vehicle_positions_url'] === 'string') result.vehiclePositionsUrl = raw['vehicle_positions_url'];
