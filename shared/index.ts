@@ -26,5 +26,7 @@ export {
 } from './errors';
 
 export { rtPositionsBus } from './events';
+export { startScheduler } from './scheduler';
+export type { ScheduledJob } from './scheduler';
 
 export type { FeedStats } from './stats';

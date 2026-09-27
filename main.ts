@@ -1,4 +1,4 @@
-import { loadConfig, bootstrapConfig, CONFIG_FILE, openLogFile, printBanner, Logger, type FeedConfig } from '@shared';
+import { loadConfig, bootstrapConfig, CONFIG_FILE, openLogFile, printBanner, Logger, startScheduler, type FeedConfig } from '@shared';
 import { initCors } from '@api';
 import { initDatabaseConfig, initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@store';
 import { runPipeline } from '@gtfs';
@@ -22,11 +22,9 @@ async function spawnPipeline(feeds: FeedConfig[]): Promise<void> {
     if (code !== 0) throw new Error(`Pipeline process exited with code ${code}`);
 }
 
-async function afterPipelineSwap(schedule: string, log: Logger): Promise<void> {
+async function afterPipelineSwap(): Promise<void> {
     reopenGtfsDb();
     refreshBridge();
-    const nextRun = Bun.cron.parse(schedule);
-    if (nextRun) log.log(`Next import due at: ${nextRun.toISOString()}`);
 }
 
 async function runAsService(): Promise<void> {
@@ -50,7 +48,6 @@ async function runAsService(): Promise<void> {
     initBridge();
 
     const { refreshCron, rtPollCron } = config.pipeline;
-    Bun.cron(rtPollCron, () => pollAllRtFeeds(config.rtFeeds, log.child('rt-poller')));
 
     const refresh = async () => {
         try {
@@ -61,7 +58,7 @@ async function runAsService(): Promise<void> {
         }
         try {
             await spawnPipeline(config.feeds);
-            await afterPipelineSwap(refreshCron, log);
+            await afterPipelineSwap();
         } catch (err) {
             log.error('Pipeline failed:', err);
         }
@@ -69,7 +66,10 @@ async function runAsService(): Promise<void> {
 
     if (process.argv.includes('--reload')) refresh();
 
-    Bun.cron(refreshCron, refresh);
+    startScheduler([
+        { name: 'rt-poll',      cron: rtPollCron,   run: () => pollAllRtFeeds(config.rtFeeds, log.child('rt-poller')) },
+        { name: 'gtfs-refresh', cron: refreshCron,  run: refresh },
+    ], log);
 }
 
 async function runAsPipeline(): Promise<void> {
