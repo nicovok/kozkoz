@@ -2,10 +2,10 @@
 
 # kozkoz
 
-**A ready-to-use backend for transit apps, maps, and data tools.**
+**A drop-in backend for transit apps, maps, and data tools.**
 
-Merges GTFS feeds into a single SQLite database and serves them over a fast, read-only HTTP API.
-Packaged as a single binary with no runtime dependencies.
+Merges GTFS feeds into a single SQLite database, polls realtime vehicle positions and alerts via GTFS-RT, and serves everything over a fast, read-only HTTP API.
+No server setup. No database engine. No runtime dependencies. Just a single binary.
 
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.4-black?logo=bun&logoColor=white)](https://bun.sh)
 [![Tests](https://img.shields.io/badge/tests-203%20passing-brightgreen)](#development)
@@ -19,12 +19,12 @@ Packaged as a single binary with no runtime dependencies.
 
 ## ✨ Features
 
-- 🗂️ **Multi-feed merge** - any number of GTFS static feeds, remote URL or local file
-- 🚌 **Realtime** - vehicle positions, trip delays, and service alerts via GTFS-RT protobuf
-- 📦 **Single binary** - `bun build --compile`, copy anywhere, no Node.js or Bun needed
-- ♻️ **Zero-downtime rebuilds** - each import writes to a new file, then swaps a symlink
-- 🔑 **No ID collisions** - namespaced IDs (`bkk:route:14`) across all merged feeds
-- 🛡️ **Production-ready** - Bearer token auth, CORS, structured JSON logging, TOML config
+- 🗂️ **Multi-feed merge:** any number of GTFS static feeds, remote URL or local file
+- 🚌 **Realtime:** vehicle positions, trip delays, and service alerts via GTFS-RT protobuf
+- 📦 **Single binary:** `bun build --compile`, copy anywhere, no Node.js or Bun needed
+- ♻️ **Zero-downtime rebuilds:** each import writes to a new file, then swaps a symlink
+- 🔑 **No ID collisions:** namespaced IDs (`bkk:route:14`) across all merged feeds
+- 🛡️ **Production-ready:** Bearer token auth, CORS, structured JSON logging, TOML config
 
 ## 👤 Authors
 
