@@ -47,11 +47,13 @@ export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<void>
         }
     }
 
-    db.transaction(() => {
-        for (const row of vpRows) insertVehiclePosition(db, row);
-        for (const row of tdRows) insertTripDelay(db, row);
-        for (const { alert, entities } of saResults) insertServiceAlert(db, alert, entities);
-    })();
+    if (vpRows.length || tdRows.length || saResults.length) {
+        db.transaction(() => {
+            for (const row of vpRows) insertVehiclePosition(db, row);
+            for (const row of tdRows) insertTripDelay(db, row);
+            for (const { alert, entities } of saResults) insertServiceAlert(db, alert, entities);
+        })();
+    }
 
     if (vpRows.length > 0) rtPositionsBus.emit(config.id);
 

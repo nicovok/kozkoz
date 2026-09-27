@@ -1,4 +1,4 @@
-// Params: lat, lat+deltaLat, lat-deltaLat, lng+deltaLng, lng-deltaLng [, feed_id], lat ×2, lng ×2, radius_m, limit
+// Params: lat ×3 (Haversine), lng ×2, lat-deltaLat, lat+deltaLat, lng-deltaLng, lng+deltaLng [, feed_id], radius_m, limit
 export function nearbyStops(withFeedFilter: boolean): string {
     const feedFilter = withFeedFilter ? 'AND feed_id = ?' : '';
     return `
