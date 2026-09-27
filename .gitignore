@@ -40,5 +40,6 @@ kozkoz.toml
 # runtime database files
 data/
 
+
 # local security/audit reports
 .gstack
