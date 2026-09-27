@@ -22,29 +22,33 @@ export function nearbyStops(withFeedFilter: boolean): string {
     `;
 }
 
+// Returns an inline subquery selecting service_ids active on the given date.
+// Caller must append 5 params: date ×4 (YYYYMMDD), dateIso ×1 (YYYY-MM-DD).
+export const ACTIVE_SERVICES_SUBQUERY = `
+    SELECT service_id FROM calendar
+    WHERE start_date <= ?
+      AND end_date   >= ?
+      AND CASE strftime('%w', ?)
+              WHEN '0' THEN sunday
+              WHEN '1' THEN monday
+              WHEN '2' THEN tuesday
+              WHEN '3' THEN wednesday
+              WHEN '4' THEN thursday
+              WHEN '5' THEN friday
+              WHEN '6' THEN saturday
+          END = 1
+      AND service_id NOT IN (
+          SELECT service_id FROM calendar_dates
+          WHERE date = ? AND exception_type = 2
+      )
+    UNION
+    SELECT service_id FROM calendar_dates
+    WHERE date = ? AND exception_type = 1
+`;
+
 // Params: date YYYYMMDD ×4, dateIso YYYY-MM-DD ×1, stop_id, time HH:MM:SS, limit
 export const DEPARTURES_FROM_STOP = `
-    WITH active_services AS (
-        SELECT service_id FROM calendar
-        WHERE start_date <= ?
-          AND end_date   >= ?
-          AND CASE strftime('%w', ?)
-                  WHEN '0' THEN sunday
-                  WHEN '1' THEN monday
-                  WHEN '2' THEN tuesday
-                  WHEN '3' THEN wednesday
-                  WHEN '4' THEN thursday
-                  WHEN '5' THEN friday
-                  WHEN '6' THEN saturday
-              END = 1
-          AND service_id NOT IN (
-              SELECT service_id FROM calendar_dates
-              WHERE date = ? AND exception_type = 2
-          )
-        UNION
-        SELECT service_id FROM calendar_dates
-        WHERE date = ? AND exception_type = 1
-    ),
+    WITH active_services AS (${ACTIVE_SERVICES_SUBQUERY}),
     base AS (
         SELECT
             st.trip_id, st.stop_sequence, st.stop_id,
