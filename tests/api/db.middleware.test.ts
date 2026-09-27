@@ -11,21 +11,21 @@ import { makeRequest } from '../helpers/request';
 // Because Bun resolves path aliases at module load, we mock the resolved path.
 
 const appReq = makeRequest('http://x/');
-
-// A minimal mock that satisfies the Database interface for our tests
 const fakeDb = { query: () => ({ get: () => null, all: () => [] }) } as never;
+
+async function setupMock(getDb: () => unknown) {
+    await mock.module('../../store/bridge', () => ({
+        getDb,
+        initBridge: () => {},
+        refreshBridge: () => {},
+    }));
+    return import('../../api/middleware/db');
+}
 
 describe('withDb', () => {
     it('injects the DB into the handler when getDb() succeeds', async () => {
         let receivedDb: unknown = undefined;
-
-        await mock.module('../../store/bridge', () => ({
-            getDb: () => fakeDb,
-            initBridge: () => {},
-            refreshBridge: () => {},
-        }));
-
-        const { withDb } = await import('../../api/middleware/db');
+        const { withDb } = await setupMock(() => fakeDb);
 
         const handler: DbHandler = (_req, db) => {
             receivedDb = db;
@@ -37,13 +37,7 @@ describe('withDb', () => {
     });
 
     it('re-throws DbNotInitializedError as ServiceUnavailableError', async () => {
-        await mock.module('../../store/bridge', () => ({
-            getDb: () => { throw new DbNotInitializedError('not ready'); },
-            initBridge: () => {},
-            refreshBridge: () => {},
-        }));
-
-        const { withDb } = await import('../../api/middleware/db');
+        const { withDb } = await setupMock(() => { throw new DbNotInitializedError('not ready'); });
         const handler: DbHandler = () => new Response('ok');
 
         await expect(withDb(handler)(appReq)).rejects.toBeInstanceOf(ServiceUnavailableError);
@@ -51,26 +45,14 @@ describe('withDb', () => {
 
     it('re-throws other errors unchanged', async () => {
         const boom = new Error('some other error');
-        await mock.module('../../store/bridge', () => ({
-            getDb: () => { throw boom; },
-            initBridge: () => {},
-            refreshBridge: () => {},
-        }));
-
-        const { withDb } = await import('../../api/middleware/db');
+        const { withDb } = await setupMock(() => { throw boom; });
         const handler: DbHandler = () => new Response('ok');
 
         await expect(withDb(handler)(appReq)).rejects.toBe(boom);
     });
 
     it('combined with withErrors: DbNotInitializedError produces 503 JSON', async () => {
-        await mock.module('../../store/bridge', () => ({
-            getDb: () => { throw new DbNotInitializedError('not ready'); },
-            initBridge: () => {},
-            refreshBridge: () => {},
-        }));
-
-        const { withDb } = await import('../../api/middleware/db');
+        const { withDb } = await setupMock(() => { throw new DbNotInitializedError('not ready'); });
         const handler: DbHandler = () => new Response('ok');
         const piped = withErrors(withDb(handler));
         const res = await piped(appReq);
