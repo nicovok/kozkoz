@@ -38,5 +38,4 @@ export function printBanner(): void {
 
     console.log('');
     for (const line of LINES) console.log(colorize(line));
-    console.log(`\n${DIM}  KÖZösségi KÖZlekedés · realtime feed aggregator${RESET}\n`);
 }
