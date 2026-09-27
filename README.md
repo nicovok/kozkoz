@@ -8,7 +8,7 @@ Merges GTFS feeds into a single SQLite database, polls realtime vehicle position
 No server setup. No database engine. No runtime dependencies. Just a single binary.
 
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.4-black?logo=bun&logoColor=white)](https://bun.sh)
-[![Tests](https://img.shields.io/badge/tests-203%20passing-brightgreen)](#development)
+[![Tests](https://github.com/nicovok/kozkoz/actions/workflows/test.yml/badge.svg)](https://github.com/nicovok/kozkoz/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/license-PolyForm%20NC-blue)](LICENSE)
 [![Binary](https://img.shields.io/badge/binary-self--contained-orange)](#build)
 
