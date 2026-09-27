@@ -1,5 +1,6 @@
 import { transit_realtime } from 'gtfs-realtime-bindings';
 import type { VehiclePositionRow, TripDelayRow, ServiceAlertRow, ServiceAlertEntityRow } from '@database';
+import { ns, nsOpt } from '@database';
 
 export function processVehiclePositions(
     feedId: string,
@@ -18,21 +19,21 @@ export function processVehiclePositions(
         if (!pos) continue;
 
         rows.push({
-            vehicle_id: vehicleId,
-            feed_id: feedId,
+            vehicle_id:    ns(feedId, 'vehicle', vehicleId),
+            feed_id:       feedId,
             license_plate: vp.vehicle?.licensePlate ?? null,
-            trip_id: vp.trip?.tripId ?? null,
-            route_id: vp.trip?.routeId ?? null,
-            latitude: pos.latitude,
-            longitude: pos.longitude,
-            bearing: pos.bearing ?? null,
-            speed: pos.speed ?? null,
-            current_status: vp.currentStatus ?? null,
-            stop_sequence: vp.currentStopSequence ?? null,
-            stop_id: vp.stopId ?? null,
-            congestion: vp.congestionLevel ?? null,
-            occupancy: vp.occupancyStatus ?? null,
-            observed_at: observedAt,
+            trip_id:       nsOpt(feedId, 'trip',  vp.trip?.tripId),
+            route_id:      nsOpt(feedId, 'route', vp.trip?.routeId),
+            latitude:      pos.latitude,
+            longitude:     pos.longitude,
+            bearing:       pos.bearing ?? null,
+            speed:         pos.speed ?? null,
+            current_status:   vp.currentStatus ?? null,
+            stop_sequence:    vp.currentStopSequence ?? null,
+            stop_id:          nsOpt(feedId, 'stop', vp.stopId),
+            congestion:    vp.congestionLevel ?? null,
+            occupancy:     vp.occupancyStatus ?? null,
+            observed_at:   observedAt,
         });
     }
     return rows;
@@ -53,18 +54,18 @@ export function processTripUpdates(
 
         for (const stu of tu.stopTimeUpdate ?? []) {
             rows.push({
-                trip_id: tripId,
-                feed_id: feedId,
-                route_id: tu.trip.routeId ?? null,
-                vehicle_id: tu.vehicle?.id ?? null,
-                start_date: tu.trip.startDate ?? null,
-                start_time: tu.trip.startTime ?? null,
-                stop_sequence: stu.stopSequence ?? null,
-                stop_id: stu.stopId ?? null,
-                arrival_delay: stu.arrival?.delay ?? null,
+                trip_id:        ns(feedId, 'trip', tripId),
+                feed_id:        feedId,
+                route_id:       nsOpt(feedId, 'route',   tu.trip.routeId),
+                vehicle_id:     nsOpt(feedId, 'vehicle', tu.vehicle?.id),
+                start_date:     tu.trip.startDate ?? null,
+                start_time:     tu.trip.startTime ?? null,
+                stop_sequence:  stu.stopSequence ?? null,
+                stop_id:        nsOpt(feedId, 'stop', stu.stopId),
+                arrival_delay:  stu.arrival?.delay ?? null,
                 departure_delay: stu.departure?.delay ?? null,
-                schedule_rel: stu.scheduleRelationship ?? null,
-                observed_at: observedAt,
+                schedule_rel:   stu.scheduleRelationship ?? null,
+                observed_at:    observedAt,
             });
         }
     }
@@ -105,11 +106,11 @@ export function processServiceAlerts(
         };
 
         const entities: ServiceAlertEntityRow[] = (a.informedEntity ?? []).map(e => ({
-            feed_id: feedId,
-            route_id: e.routeId ?? null,
+            feed_id:    feedId,
+            route_id:   nsOpt(feedId, 'route', e.routeId),
             route_type: e.routeType ?? null,
-            trip_id: e.trip?.tripId ?? null,
-            stop_id: e.stopId ?? null,
+            trip_id:    nsOpt(feedId, 'trip',  e.trip?.tripId),
+            stop_id:    nsOpt(feedId, 'stop',  e.stopId),
         }));
 
         results.push({ alert, entities });
