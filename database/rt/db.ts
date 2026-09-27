@@ -1,4 +1,5 @@
 import Database from 'bun:sqlite';
+import type { Statement } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
 import { DbNotInitializedError, Logger } from '@core';
 import { DB_DIR, applyPragmas, rtDbPath } from '../db';
@@ -7,6 +8,54 @@ import { applyRtSchema } from './schema';
 const log = new Logger('db');
 
 let _rtDb: Database | null = null;
+
+type RtStmts = {
+    upsertVehicle:            Statement;
+    insertPosition:           Statement;
+    insertTripDelay:          Statement;
+    insertServiceAlert:       Statement;
+    insertServiceAlertEntity: Statement;
+};
+
+let _stmts: RtStmts | null = null;
+
+function getStmts(db: Database): RtStmts {
+    if (_stmts) return _stmts;
+    _stmts = {
+        upsertVehicle: db.prepare(`
+            INSERT INTO vehicles (vehicle_id, feed_id, license_plate, first_seen, last_seen)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(vehicle_id, feed_id) DO UPDATE SET
+                license_plate = excluded.license_plate,
+                last_seen = excluded.last_seen
+        `),
+        insertPosition: db.prepare(`
+            INSERT INTO vehicle_positions
+                (vehicle_id, feed_id, trip_id, route_id, latitude, longitude,
+                 bearing, speed, current_status, stop_sequence, stop_id,
+                 congestion, occupancy, observed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `),
+        insertTripDelay: db.prepare(`
+            INSERT INTO trip_delays
+                (trip_id, feed_id, route_id, vehicle_id, start_date, start_time,
+                 stop_sequence, stop_id, arrival_delay, departure_delay, schedule_rel, observed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `),
+        insertServiceAlert: db.prepare(`
+            INSERT INTO service_alerts
+                (alert_id, feed_id, cause, effect, active_start, active_end,
+                 header_text, description_text, url, observed_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `),
+        insertServiceAlertEntity: db.prepare(`
+            INSERT INTO service_alert_entities
+                (service_alert_id, feed_id, route_id, route_type, trip_id, stop_id)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `),
+    };
+    return _stmts;
+}
 
 export async function initRtDb(): Promise<void> {
     await mkdir(DB_DIR, { recursive: true });
@@ -76,21 +125,9 @@ export type ServiceAlertEntityRow = {
 };
 
 export function insertVehiclePosition(db: Database, row: VehiclePositionRow): void {
-    db.prepare(`
-        INSERT INTO vehicles (vehicle_id, feed_id, license_plate, first_seen, last_seen)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(vehicle_id, feed_id) DO UPDATE SET
-            license_plate = excluded.license_plate,
-            last_seen = excluded.last_seen
-    `).run(row.vehicle_id, row.feed_id, row.license_plate ?? null, row.observed_at, row.observed_at);
-
-    db.prepare(`
-        INSERT INTO vehicle_positions
-            (vehicle_id, feed_id, trip_id, route_id, latitude, longitude,
-             bearing, speed, current_status, stop_sequence, stop_id,
-             congestion, occupancy, observed_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
+    const { upsertVehicle, insertPosition } = getStmts(db);
+    upsertVehicle.run(row.vehicle_id, row.feed_id, row.license_plate ?? null, row.observed_at, row.observed_at);
+    insertPosition.run(
         row.vehicle_id, row.feed_id, row.trip_id ?? null, row.route_id ?? null,
         row.latitude, row.longitude, row.bearing ?? null, row.speed ?? null,
         row.current_status ?? null, row.stop_sequence ?? null, row.stop_id ?? null,
@@ -99,12 +136,8 @@ export function insertVehiclePosition(db: Database, row: VehiclePositionRow): vo
 }
 
 export function insertTripDelay(db: Database, row: TripDelayRow): void {
-    db.prepare(`
-        INSERT INTO trip_delays
-            (trip_id, feed_id, route_id, vehicle_id, start_date, start_time,
-             stop_sequence, stop_id, arrival_delay, departure_delay, schedule_rel, observed_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
+    const { insertTripDelay: stmt } = getStmts(db);
+    stmt.run(
         row.trip_id, row.feed_id, row.route_id ?? null, row.vehicle_id ?? null,
         row.start_date ?? null, row.start_time ?? null, row.stop_sequence ?? null,
         row.stop_id ?? null, row.arrival_delay ?? null, row.departure_delay ?? null,
@@ -113,12 +146,8 @@ export function insertTripDelay(db: Database, row: TripDelayRow): void {
 }
 
 export function insertServiceAlert(db: Database, alert: ServiceAlertRow, entities: ServiceAlertEntityRow[]): void {
-    const { lastInsertRowid } = db.prepare(`
-        INSERT INTO service_alerts
-            (alert_id, feed_id, cause, effect, active_start, active_end,
-             header_text, description_text, url, observed_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
+    const { insertServiceAlert: alertStmt, insertServiceAlertEntity: entityStmt } = getStmts(db);
+    const { lastInsertRowid } = alertStmt.run(
         alert.alert_id, alert.feed_id, alert.cause ?? null, alert.effect ?? null,
         alert.active_start ?? null, alert.active_end ?? null,
         alert.header_text ?? null, alert.description_text ?? null,
@@ -127,11 +156,7 @@ export function insertServiceAlert(db: Database, alert: ServiceAlertRow, entitie
 
     const alertId = Number(lastInsertRowid);
     for (const entity of entities) {
-        db.prepare(`
-            INSERT INTO service_alert_entities
-                (service_alert_id, feed_id, route_id, route_type, trip_id, stop_id)
-            VALUES (?, ?, ?, ?, ?, ?)
-        `).run(
+        entityStmt.run(
             alertId, entity.feed_id, entity.route_id ?? null, entity.route_type ?? null,
             entity.trip_id ?? null, entity.stop_id ?? null,
         );
