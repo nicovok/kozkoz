@@ -28,6 +28,7 @@ export type RtFeedConfig = {
 export type ApiConfig = {
     port: number;
     corsOrigin: string;
+    apiKeys: string[];
 };
 
 export type DatabaseConfig = {
@@ -131,9 +132,15 @@ export async function loadConfig(): Promise<AppConfig> {
     const rawPipeline = sec('pipeline');
     const rawLogging  = sec('logging');
 
+    const rawApiKeys = rawApi['api_keys'];
+    const apiKeys = Array.isArray(rawApiKeys)
+        ? rawApiKeys.filter((k): k is string => typeof k === 'string' && k.length > 0)
+        : [];
+
     const api: ApiConfig = {
         port:       optNum(rawApi, 'port', n => n > 0, 3000),
         corsOrigin: optStr(rawApi, 'cors_origin', '*'),
+        apiKeys,
     };
 
     const database: DatabaseConfig = {
