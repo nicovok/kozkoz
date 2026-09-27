@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { withAuth, initAuth } from '../../api/middleware/auth';
-import type { Handler } from '../../api/types';
+import type { AppRequest, Handler } from '../../api/types';
 
 const ok: Handler = () => new Response('ok', { status: 200 });
-const req = (authHeader?: string): Parameters<Handler>[0] => {
+const req = (authHeader?: string): AppRequest => {
     const headers: Record<string, string> = {};
     if (authHeader) headers['Authorization'] = authHeader;
-    return Object.assign(new Request('http://x/', { headers }), { params: {} }) as Parameters<Handler>[0];
+    return Object.assign(new Request('http://x/', { headers }), { params: {} }) as AppRequest;
 };
 
 beforeEach(() => initAuth([])); // reset to no-auth mode before each test

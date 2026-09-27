@@ -28,9 +28,9 @@ describe('insertVehiclePosition', () => {
 
     it('inserts a vehicle row and a position row', () => {
         insertVehiclePosition(db, baseVehicleRow());
-        const v = db.query('SELECT * FROM vehicles WHERE vehicle_id = ?').get('bkk:vehicle:V1') as Record<string, unknown> | null;
-        expect(v).toBeTruthy();
-        expect(v!['feed_id']).toBe('bkk');
+        const vehicle = db.query('SELECT * FROM vehicles WHERE vehicle_id = ?').get('bkk:vehicle:V1') as Record<string, unknown> | null;
+        expect(vehicle).toBeTruthy();
+        expect(vehicle!['feed_id']).toBe('bkk');
         const positions = db.query('SELECT * FROM vehicle_positions WHERE vehicle_id = ?').all('bkk:vehicle:V1');
         expect(positions).toHaveLength(1);
     });
@@ -50,9 +50,9 @@ describe('insertVehiclePosition', () => {
     });
 
     it('updates last_seen on upsert', () => {
-        const v = db.query('SELECT last_seen FROM vehicles WHERE vehicle_id = ?')
+        const vehicle = db.query('SELECT last_seen FROM vehicles WHERE vehicle_id = ?')
             .get('bkk:vehicle:V1') as { last_seen: string };
-        expect(v.last_seen).toBe(OBS2);
+        expect(vehicle.last_seen).toBe(OBS2);
     });
 });
 

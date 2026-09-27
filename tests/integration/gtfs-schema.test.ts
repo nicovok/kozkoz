@@ -7,9 +7,9 @@ describe('applyGtfsSchema', () => {
     it('creates all required tables', () => {
         const db = new Database(':memory:');
         applyGtfsSchema(db);
-        const t = tables(db);
+        const tableNames = tables(db);
         for (const table of ['feeds', 'agency', 'routes', 'stops', 'trips', 'stop_times', 'calendar', 'calendar_dates', 'shapes']) {
-            expect(t).toContain(table);
+            expect(tableNames).toContain(table);
         }
     });
 

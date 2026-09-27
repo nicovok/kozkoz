@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'bun:test';
 import { pipe } from '../../api/middleware/pipe';
 import type { Handler } from '../../api/types';
+import { makeRequest } from '../helpers/request';
 
-const req = new Request('http://x/') as Parameters<Handler>[0];
+const req = makeRequest('http://x/');
 
 describe('pipe', () => {
     it('returns handler unchanged when no middleware', () => {

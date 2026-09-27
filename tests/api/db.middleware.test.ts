@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { mock } from 'bun:test';
+import type Database from 'bun:sqlite';
 import { withErrors } from '../../api/middleware/errors';
 import { ServiceUnavailableError } from '../../api/errors';
 import { DbNotInitializedError } from '../../shared/errors';
@@ -11,7 +12,7 @@ import { makeRequest } from '../helpers/request';
 // Because Bun resolves path aliases at module load, we mock the resolved path.
 
 const appReq = makeRequest('http://x/');
-const fakeDb = { query: () => ({ get: () => null, all: () => [] }) } as never;
+const fakeDb = { query: () => ({ get: () => null, all: () => [] }) } as unknown as Database;
 
 async function setupMock(getDb: () => unknown) {
     await mock.module('../../store/bridge', () => ({
