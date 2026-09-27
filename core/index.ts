@@ -25,6 +25,8 @@ export {
     FeedLoadError,
 } from './errors';
 
+export { rtPositionsBus } from './events';
+
 export type { FeedStats } from './stats';
 export type {
     GtfsAgency,

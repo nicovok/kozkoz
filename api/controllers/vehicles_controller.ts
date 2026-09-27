@@ -1,8 +1,24 @@
 import type Database from 'bun:sqlite';
+import { rtPositionsBus } from '@core';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { parseListQuery, parseVehicleDetailQuery, parseVehiclePositionsQuery } from '../validators';
+import {
+    parseListQuery,
+    parseVehicleDetailQuery,
+    parseVehiclePositionsQuery,
+    parseVehicleStreamQuery,
+    parseBboxQuery,
+    type BboxQuery,
+} from '../validators';
+import { addCurrentStatusLabel, addRouteTypeLabel } from './enums';
+import { getCorsHeaders } from '../middleware';
+
+type VehicleRow = { current_status?: number | null; route_type?: number | null; [key: string]: unknown };
+type PositionRow = { current_status?: number | null; [key: string]: unknown };
+
+function enrichVehicle(row: VehicleRow) { return addRouteTypeLabel(addCurrentStatusLabel(row)); }
+function enrichPosition(row: PositionRow) { return addCurrentStatusLabel(row); }
 
 const VEHICLES_WITH_LAST_POSITION = `
     SELECT
@@ -20,19 +36,49 @@ const VEHICLES_WITH_LAST_POSITION = `
     LEFT JOIN routes r ON r.route_id = v.feed_id || ':' || vp.route_id
 `;
 
-// GET /api/vehicles — query: feed_id?, limit?, offset?
+function buildVehicleFilters(feedId: string | null, bbox: BboxQuery): {
+    where: string;
+    params: (string | number)[];
+} {
+    const conditions: string[] = [];
+    const params: (string | number)[] = [];
+
+    if (feedId) { conditions.push('v.feed_id = ?'); params.push(feedId); }
+    if (bbox.minLat != null) { conditions.push('vp.latitude >= ?');  params.push(bbox.minLat); }
+    if (bbox.maxLat != null) { conditions.push('vp.latitude <= ?');  params.push(bbox.maxLat); }
+    if (bbox.minLng != null) { conditions.push('vp.longitude >= ?'); params.push(bbox.minLng); }
+    if (bbox.maxLng != null) { conditions.push('vp.longitude <= ?'); params.push(bbox.maxLng); }
+
+    return {
+        where:  conditions.length ? `WHERE ${conditions.join(' AND ')}` : '',
+        params,
+    };
+}
+
+function queryVehicles(db: Database, feedId: string | null, bbox: BboxQuery): VehicleRow[] {
+    const { where, params } = buildVehicleFilters(feedId, bbox);
+    return (db.query(`${VEHICLES_WITH_LAST_POSITION} ${where} ORDER BY v.last_seen DESC`)
+        .all(...params) as VehicleRow[]).map(enrichVehicle);
+}
+
+// GET /api/vehicles — query: feed_id?, min_lat?, min_lng?, max_lat?, max_lng?, limit?, offset?
 export function listVehicles(req: AppRequest, db: Database): Response {
-    const { feedId, limit, offset } = parseListQuery(new URL(req.url));
+    const url = new URL(req.url);
+    const { feedId, limit, offset } = parseListQuery(url);
+    const bbox = parseBboxQuery(url);
+    const { where, params } = buildVehicleFilters(feedId, bbox);
 
-    const feedFilter = feedId ? 'WHERE v.feed_id = ?' : '';
-    const params: (string | number)[] = feedId ? [feedId] : [];
-
-    const data = db.query(
-        `${VEHICLES_WITH_LAST_POSITION} ${feedFilter} ORDER BY v.last_seen DESC LIMIT ? OFFSET ?`
-    ).all(...params, limit, offset);
+    const data = (db.query(
+        `${VEHICLES_WITH_LAST_POSITION} ${where} ORDER BY v.last_seen DESC LIMIT ? OFFSET ?`
+    ).all(...params, limit, offset) as VehicleRow[]).map(enrichVehicle);
 
     const { total } = db.query(`
-        SELECT COUNT(*) AS total FROM rt.vehicles v ${feedFilter}
+        SELECT COUNT(*) AS total FROM rt.vehicles v
+        JOIN rt.vehicle_positions vp ON vp.id = (
+            SELECT id FROM rt.vehicle_positions
+            WHERE vehicle_id = v.vehicle_id AND feed_id = v.feed_id
+            ORDER BY observed_at DESC LIMIT 1
+        ) ${where}
     `).get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
@@ -43,11 +89,13 @@ export function getVehicle(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
     const { feedId } = parseVehicleDetailQuery(new URL(req.url));
 
-    const row = db.query(`SELECT * FROM rt.vehicles WHERE vehicle_id = ? AND feed_id = ?`).get(id, feedId);
+    const row = db.query(
+        `${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ? AND v.feed_id = ?`
+    ).get(id, feedId) as VehicleRow | null;
 
     if (!row) throw new NotFoundError(`Vehicle not found: ${id}`);
 
-    return json(row);
+    return json(enrichVehicle(row));
 }
 
 // GET /api/vehicles/:id/positions — params: id, query: feed_id (required), since?, until?, limit?, offset?
@@ -66,14 +114,52 @@ export function getVehiclePositions(req: AppRequest, db: Database): Response {
 
     const where = `WHERE ${conditions.join(' AND ')}`;
 
-    const data = db.query(`
+    const data = (db.query(`
         SELECT * FROM rt.vehicle_positions ${where}
         ORDER BY observed_at DESC LIMIT ? OFFSET ?
-    `).all(...params, limit, offset);
+    `).all(...params, limit, offset) as PositionRow[]).map(enrichPosition);
 
     const { total } = db.query(`
         SELECT COUNT(*) AS total FROM rt.vehicle_positions ${where}
     `).get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
+}
+
+// GET /api/vehicles/stream — query: feed_id?, min_lat?, min_lng?, max_lat?, max_lng?
+// SSE stream: emits a "positions" event on every RT vehicle positions update
+export function streamVehicles(req: AppRequest, db: Database): Response {
+    const { feedId, ...bbox } = parseVehicleStreamQuery(new URL(req.url));
+
+    const sseHeaders = {
+        ...getCorsHeaders(),
+        'Content-Type':  'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection':    'keep-alive',
+    };
+
+    const stream = new ReadableStream({
+        start(controller) {
+            const send = (vehicles: VehicleRow[]): void => {
+                const event = `event: positions\ndata: ${JSON.stringify(vehicles)}\n\n`;
+                controller.enqueue(new TextEncoder().encode(event));
+            };
+
+            // Send current snapshot immediately on connect
+            send(queryVehicles(db, feedId, bbox));
+
+            // Subscribe to RT position updates
+            const unsubscribe = rtPositionsBus.on(() => {
+                send(queryVehicles(db, feedId, bbox));
+            });
+
+            // Clean up when client disconnects
+            req.signal.addEventListener('abort', () => {
+                unsubscribe();
+                controller.close();
+            });
+        },
+    });
+
+    return new Response(stream, { headers: sseHeaders });
 }

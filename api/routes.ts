@@ -46,6 +46,7 @@ export const routes = {
 
     // --- Vehicles (RT) ---
     '/api/vehicles':                         { GET: pipe(vehiclesController.listVehicles,         withDb, withErrors) },
+    '/api/vehicles/stream':                  { GET: pipe(vehiclesController.streamVehicles,       withDb, withErrors) },
     '/api/vehicles/:id/positions':           { GET: pipe(vehiclesController.getVehiclePositions,  withDb, withErrors) },
     '/api/vehicles/:id':                     { GET: pipe(vehiclesController.getVehicle,           withDb, withErrors) },
 
