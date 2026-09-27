@@ -7,7 +7,7 @@ export type DecodedFeed = {
 
 export async function fetchAndDecode(url: string, auth?: string): Promise<DecodedFeed> {
     const headers: Record<string, string> = {};
-    if (auth) headers['Authorization'] = `Bearer ${auth}`;
+    if (auth) headers['Authorization'] = auth;
 
     const res = await fetch(url, {
         headers,

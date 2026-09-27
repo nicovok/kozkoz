@@ -38,9 +38,7 @@ export class RemoteFeedSource extends FeedSourceBase {
     async fetch(feedId: string, tempDir: string): Promise<string> {
         const destPath = join(tempDir, `${feedId}.zip`);
         const headers: Record<string, string> = {};
-        if (this.auth) {
-            headers['Authorization'] = `Bearer ${this.auth}`;
-        }
+        if (this.auth) headers['Authorization'] = this.auth;
 
         const response = await fetch(this.url, {
             headers,

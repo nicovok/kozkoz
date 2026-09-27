@@ -70,7 +70,7 @@ async function runAsService(): Promise<void> {
 
     if (process.argv.includes('--reload')) refresh();
 
-    Bun.cron(schedule, refresh);
+    Bun.cron(refreshCron, refresh);
 }
 
 async function runAsPipeline(): Promise<void> {
