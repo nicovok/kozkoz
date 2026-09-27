@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'bun:test';
 import { withErrors } from '../../api/middleware/errors';
 import { NotFoundError, BadRequestError } from '../../api/errors';
-import type { AppRequest } from '../../api/types';
 
 const rawReq = new Request('http://x/test');
-const appReq = Object.assign(rawReq, { params: {} }) as AppRequest;
 
 // withErrors accepts a Handler (AppRequest => Response) but returns a RouteHandler (Request => Response)
 describe('withErrors', () => {

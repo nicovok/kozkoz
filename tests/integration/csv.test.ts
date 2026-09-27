@@ -1,27 +1,15 @@
 import { describe, it, expect, afterEach } from 'bun:test';
 import { parseCsv } from '../../ingest/static/csv';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { unlink } from 'node:fs/promises';
+import { makeTmpHelper } from '../helpers/tmp';
 
-const tmpFiles: string[] = [];
-
-async function writeTmp(name: string, content: string): Promise<string> {
-    const path = join(tmpdir(), `csv-test-${Date.now()}-${name}`);
-    await Bun.write(path, content);
-    tmpFiles.push(path);
-    return path;
-}
+const { writeTmp, cleanupTmp } = makeTmpHelper('csv-test');
+afterEach(cleanupTmp);
 
 async function collect<T>(gen: AsyncGenerator<T>): Promise<T[]> {
     const rows: T[] = [];
     for await (const row of gen) rows.push(row);
     return rows;
 }
-
-afterEach(async () => {
-    await Promise.all(tmpFiles.splice(0).map(f => unlink(f).catch(() => {})));
-});
 
 describe('parseCsv', () => {
     it('parses a basic two-column CSV', async () => {

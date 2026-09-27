@@ -3,14 +3,14 @@ import { mock } from 'bun:test';
 import { withErrors } from '../../api/middleware/errors';
 import { ServiceUnavailableError } from '../../api/errors';
 import { DbNotInitializedError } from '../../shared/errors';
-import type { AppRequest, DbHandler } from '../../api/types';
+import type { DbHandler } from '../../api/types';
+import { makeRequest } from '../helpers/request';
 
 // withDb depends on getDb() from @store which requires a real DB on disk.
 // We test its behaviour by importing the module after mocking @store.
 // Because Bun resolves path aliases at module load, we mock the resolved path.
 
-const rawReq = new Request('http://x/');
-const appReq = Object.assign(rawReq, { params: {} }) as AppRequest;
+const appReq = makeRequest('http://x/');
 
 // A minimal mock that satisfies the Database interface for our tests
 const fakeDb = { query: () => ({ get: () => null, all: () => [] }) } as never;
@@ -73,7 +73,7 @@ describe('withDb', () => {
         const { withDb } = await import('../../api/middleware/db');
         const handler: DbHandler = () => new Response('ok');
         const piped = withErrors(withDb(handler));
-        const res = await piped(rawReq);
+        const res = await piped(appReq);
 
         expect(res.status).toBe(503);
         const body = await res.json() as { error: string };

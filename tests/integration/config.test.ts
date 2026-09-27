@@ -1,22 +1,10 @@
 import { describe, it, expect, afterEach } from 'bun:test';
 import { loadConfig } from '../../shared/config';
 import { ConfigError } from '../../shared/errors';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { unlink } from 'node:fs/promises';
+import { makeTmpHelper } from '../helpers/tmp';
 
-const tmpFiles: string[] = [];
-
-async function writeTmp(name: string, content: string): Promise<string> {
-    const path = join(tmpdir(), `config-test-${Date.now()}-${name}`);
-    await Bun.write(path, content);
-    tmpFiles.push(path);
-    return path;
-}
-
-afterEach(async () => {
-    await Promise.all(tmpFiles.splice(0).map(f => unlink(f).catch(() => {})));
-});
+const { writeTmp, cleanupTmp } = makeTmpHelper('config-test');
+afterEach(cleanupTmp);
 
 const MINIMAL_TOML = `
 [[feeds]]
