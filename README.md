@@ -26,6 +26,22 @@ No server setup. No database engine. No runtime dependencies. Just a single bina
 - 🔑 **No ID collisions:** namespaced IDs (`bkk:route:14`) across all merged feeds
 - 🛡️ **Production-ready:** Bearer token auth, CORS, structured JSON logging, TOML config
 
+## 🐳 Docker
+
+```sh
+docker pull ghcr.io/nicovok/kozkoz:latest
+```
+
+```sh
+docker run -d \
+  -p 3000:3000 \
+  -v ./kozkoz.toml:/app/kozkoz.toml \
+  -v ./data:/app/data \
+  ghcr.io/nicovok/kozkoz:latest
+```
+
+The `kozkoz.toml` config file must be present before starting the container. The `data/` directory is used for the SQLite database files and will be created automatically.
+
 ## 👤 Authors
 
 - [Prouteau Nicolas](https://github.com/prouteaunico)
