@@ -1,6 +1,6 @@
 import { transit_realtime } from 'gtfs-realtime-bindings';
 
-export type DecodedFeed = {
+type DecodedFeed = {
     feed: transit_realtime.FeedMessage;
     observedAt: string;
 };

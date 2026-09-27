@@ -47,7 +47,6 @@ describe('withErrors', () => {
     });
 
     it('handles non-Error throws without crashing', async () => {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error
         const handler = withErrors(() => { throw 'string error'; });
         const res = await handler(rawReq);
         expect(res.status).toBe(500);

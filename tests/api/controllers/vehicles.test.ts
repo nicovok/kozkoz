@@ -37,9 +37,9 @@ describe('listVehicles', () => {
     it('includes last position fields', async () => {
         const res = await listVehicles(makeRequest('http://x/api/vehicles'), db);
         const body = await res.json() as { data: Record<string, unknown>[] };
-        const v = body.data[0]!;
-        expect(typeof v['latitude']).toBe('number');
-        expect(typeof v['longitude']).toBe('number');
+        const vehicle = body.data[0]!;
+        expect(typeof vehicle['latitude']).toBe('number');
+        expect(typeof vehicle['longitude']).toBe('number');
     });
 
     it('respects limit and offset', async () => {
