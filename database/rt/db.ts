@@ -60,6 +60,7 @@ function getStmts(db: Database): RtStmts {
 export async function initRtDb(): Promise<void> {
     await mkdir(DB_DIR, { recursive: true });
     _rtDb = new Database(rtDbPath, { create: true, readwrite: true });
+    _stmts = null; // reset so getStmts() re-prepares against the new connection
     applyPragmas(_rtDb);
     applyRtSchema(_rtDb);
     log.log(`RT DB ready: ${rtDbPath}`);

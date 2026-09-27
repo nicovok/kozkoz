@@ -20,6 +20,18 @@ export function parseDateParam(name: string, value: string | null): string | nul
     return value;
 }
 
+export function parseFloatParam(
+    name: string,
+    value: string | null,
+    opts: { required: true; min: number; max: number },
+): number {
+    if (value === null || value === '') throw new BadRequestError(`${name} query parameter is required`);
+    const n = parseFloat(value);
+    if (isNaN(n)) throw new BadRequestError(`${name} must be a number`);
+    if (n < opts.min || n > opts.max) throw new BadRequestError(`${name} must be between ${opts.min} and ${opts.max}`);
+    return n;
+}
+
 export function requireString(name: string, value: string | null): string {
     if (!value) throw new BadRequestError(`${name} query parameter is required`);
     return value;

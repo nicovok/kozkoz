@@ -1,5 +1,4 @@
-import { BadRequestError } from '../errors';
-import { parseIntParam } from './params';
+import { parseIntParam, parseFloatParam } from './params';
 
 export type NearbyQuery = {
     lat: number;
@@ -10,14 +9,6 @@ export type NearbyQuery = {
     feedId: string | null;
     limit: number;
 };
-
-function parseFloatParam(name: string, value: string | null, opts: { required: true; min: number; max: number }): number {
-    if (value === null || value === '') throw new BadRequestError(`${name} query parameter is required`);
-    const n = parseFloat(value);
-    if (isNaN(n)) throw new BadRequestError(`${name} must be a number`);
-    if (n < opts.min || n > opts.max) throw new BadRequestError(`${name} must be between ${opts.min} and ${opts.max}`);
-    return n;
-}
 
 export function parseNearbyQuery(url: URL): NearbyQuery {
     const lat    = parseFloatParam('lat', url.searchParams.get('lat'), { required: true, min: -90,  max: 90  });
