@@ -19,6 +19,14 @@ type PositionRow = { current_status?: number | null; [key: string]: unknown };
 function enrichVehicle(row: VehicleRow) { return addRouteTypeLabel(addCurrentStatusLabel(row)); }
 function enrichPosition(row: PositionRow) { return addCurrentStatusLabel(row); }
 
+const LATEST_POSITION_JOIN = `
+    JOIN rt.vehicle_positions vp ON vp.id = (
+        SELECT id FROM rt.vehicle_positions
+        WHERE vehicle_id = v.vehicle_id
+        ORDER BY observed_at DESC LIMIT 1
+    )
+`;
+
 const VEHICLES_WITH_LAST_POSITION = `
     SELECT
         v.vehicle_id, v.feed_id, v.license_plate, v.first_seen, v.last_seen,
@@ -27,11 +35,7 @@ const VEHICLES_WITH_LAST_POSITION = `
         vp.stop_sequence, vp.stop_id, vp.observed_at,
         r.route_short_name, r.route_long_name, r.route_type, r.route_color
     FROM rt.vehicles v
-    JOIN rt.vehicle_positions vp ON vp.id = (
-        SELECT id FROM rt.vehicle_positions
-        WHERE vehicle_id = v.vehicle_id
-        ORDER BY observed_at DESC LIMIT 1
-    )
+    ${LATEST_POSITION_JOIN}
     LEFT JOIN routes r ON r.route_id = vp.route_id
 `;
 
@@ -73,11 +77,7 @@ export function listVehicles(req: AppRequest, db: Database): Response {
 
     const { total } = db.query(`
         SELECT COUNT(*) AS total FROM rt.vehicles v
-        JOIN rt.vehicle_positions vp ON vp.id = (
-            SELECT id FROM rt.vehicle_positions
-            WHERE vehicle_id = v.vehicle_id
-            ORDER BY observed_at DESC LIMIT 1
-        ) ${where}
+        ${LATEST_POSITION_JOIN} ${where}
     `).get(...params) as { total: number };
 
     return json({ data, total, limit, offset });

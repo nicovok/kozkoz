@@ -61,6 +61,16 @@ function requireString(raw: Record<string, unknown>, field: string, ctx: string)
     return val;
 }
 
+function optStr(raw: Record<string, unknown>, field: string, fallback: string): string {
+    const val = raw[field];
+    return typeof val === 'string' && val ? val : fallback;
+}
+
+function optNum(raw: Record<string, unknown>, field: string, check: (n: number) => boolean, fallback: number): number {
+    const val = raw[field];
+    return typeof val === 'number' && check(val) ? val : fallback;
+}
+
 function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
     const ctx = `feeds[${index}]`;
     const id = requireString(raw, 'id', ctx);
@@ -122,22 +132,22 @@ export async function loadConfig(): Promise<AppConfig> {
     const rawLogging  = sec('logging');
 
     const api: ApiConfig = {
-        port:       typeof rawApi['port'] === 'number' && rawApi['port'] > 0 ? rawApi['port'] : 3000,
-        corsOrigin: typeof rawApi['cors_origin'] === 'string' && rawApi['cors_origin'] ? rawApi['cors_origin'] : '*',
+        port:       optNum(rawApi, 'port', n => n > 0, 3000),
+        corsOrigin: optStr(rawApi, 'cors_origin', '*'),
     };
 
     const database: DatabaseConfig = {
-        dir:  resolve(typeof rawDatabase['dir']  === 'string' && rawDatabase['dir']  ? rawDatabase['dir']  : './data'),
-        name: typeof rawDatabase['name'] === 'string' && rawDatabase['name'] ? rawDatabase['name'] : 'kozkoz',
+        dir:  resolve(optStr(rawDatabase, 'dir',  './data')),
+        name: optStr(rawDatabase, 'name', 'kozkoz'),
     };
 
     const pipeline: PipelineConfig = {
-        refreshCron: typeof rawPipeline['refresh_cron'] === 'string' && rawPipeline['refresh_cron'] ? rawPipeline['refresh_cron'] : '@hourly',
-        rtPollCron:  typeof rawPipeline['rt_poll_cron'] === 'string' && rawPipeline['rt_poll_cron'] ? rawPipeline['rt_poll_cron'] : '* * * * *',
+        refreshCron: optStr(rawPipeline, 'refresh_cron', '@hourly'),
+        rtPollCron:  optStr(rawPipeline, 'rt_poll_cron', '* * * * *'),
     };
 
     const logging: LoggingConfig = {
-        file: typeof rawLogging['file'] === 'string' && rawLogging['file'] ? rawLogging['file'] : null,
+        file: optStr(rawLogging, 'file', '') || null,
     };
 
     return { feeds, rtFeeds, api, database, pipeline, logging };

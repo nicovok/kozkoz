@@ -82,11 +82,9 @@ export function processServiceAlerts(
         const a = entity.alert;
         if (!a) continue;
 
-        const period = a.activePeriod?.[0];
-        const startRaw = period?.start;
-        const endRaw = period?.end;
-        const startTs = startRaw != null ? Number(startRaw) : 0;
-        const endTs = endRaw != null ? Number(endRaw) : 0;
+        const period  = a.activePeriod?.[0];
+        const startTs = period?.start != null ? Number(period.start) : 0;
+        const endTs   = period?.end   != null ? Number(period.end)   : 0;
 
         const headerTranslations = a.headerText?.translation;
         const descTranslations = a.descriptionText?.translation;
