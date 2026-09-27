@@ -51,7 +51,7 @@ export class GtfsFeedLoader {
                      (agency_pk, feed_id, agency_id, agency_name, agency_url, agency_timezone, agency_lang, agency_phone)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['agency_id'] ?? feedId),
+                    ns(feedId, 'agency', row['agency_id'] ?? feedId),
                     feedId,
                     row['agency_id'] ?? null,
                     row['agency_name']!,
@@ -69,9 +69,9 @@ export class GtfsFeedLoader {
                      (route_id, feed_id, agency_id, route_short_name, route_long_name, route_type, route_color, route_text_color)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['route_id']!),
+                    ns(feedId, 'route', row['route_id']!),
                     feedId,
-                    nsOpt(feedId, row['agency_id']),
+                    nsOpt(feedId, 'agency', row['agency_id']),
                     row['route_short_name'] ?? null,
                     row['route_long_name'] ?? null,
                     parseInt(row['route_type']!, 10),
@@ -87,14 +87,14 @@ export class GtfsFeedLoader {
                      (stop_id, feed_id, stop_name, stop_lat, stop_lon, stop_code, location_type, parent_station)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['stop_id']!),
+                    ns(feedId, 'stop', row['stop_id']!),
                     feedId,
                     row['stop_name'] ?? null,
                     row['stop_lat'] ? parseFloat(row['stop_lat']) : null,
                     row['stop_lon'] ? parseFloat(row['stop_lon']) : null,
                     row['stop_code'] ?? null,
                     row['location_type'] ? parseInt(row['location_type'], 10) : null,
-                    nsOpt(feedId, row['parent_station']),
+                    nsOpt(feedId, 'stop', row['parent_station']),
                 ],
             },
             {
@@ -105,13 +105,13 @@ export class GtfsFeedLoader {
                      (trip_id, feed_id, route_id, service_id, trip_headsign, direction_id, shape_id)
                      VALUES (?, ?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['trip_id']!),
+                    ns(feedId, 'trip', row['trip_id']!),
                     feedId,
-                    ns(feedId, row['route_id']!),
-                    ns(feedId, row['service_id']!),
+                    ns(feedId, 'route', row['route_id']!),
+                    ns(feedId, 'service', row['service_id']!),
                     row['trip_headsign'] ?? null,
                     row['direction_id'] ? parseInt(row['direction_id'], 10) : null,
-                    nsOpt(feedId, row['shape_id']),
+                    nsOpt(feedId, 'shape', row['shape_id']),
                 ],
             },
             {
@@ -122,9 +122,9 @@ export class GtfsFeedLoader {
                      (trip_id, stop_sequence, stop_id, arrival_time, departure_time, stop_headsign, pickup_type, drop_off_type)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['trip_id']!),
+                    ns(feedId, 'trip', row['trip_id']!),
                     parseInt(row['stop_sequence']!, 10),
-                    ns(feedId, row['stop_id']!),
+                    ns(feedId, 'stop', row['stop_id']!),
                     row['arrival_time'] ?? null,
                     row['departure_time'] ?? null,
                     row['stop_headsign'] ?? null,
@@ -139,7 +139,7 @@ export class GtfsFeedLoader {
                      (service_id, feed_id, monday, tuesday, wednesday, thursday, friday, saturday, sunday, start_date, end_date)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['service_id']!),
+                    ns(feedId, 'service', row['service_id']!),
                     feedId,
                     parseInt(row['monday']!, 10),
                     parseInt(row['tuesday']!, 10),
@@ -159,7 +159,7 @@ export class GtfsFeedLoader {
                      (service_id, feed_id, date, exception_type)
                      VALUES (?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['service_id']!),
+                    ns(feedId, 'service', row['service_id']!),
                     feedId,
                     row['date']!,
                     parseInt(row['exception_type']!, 10),
@@ -172,7 +172,7 @@ export class GtfsFeedLoader {
                      (shape_id, feed_id, shape_pt_sequence, shape_pt_lat, shape_pt_lon, shape_dist_traveled)
                      VALUES (?, ?, ?, ?, ?, ?)`,
                 map: (row) => [
-                    ns(feedId, row['shape_id']!),
+                    ns(feedId, 'shape', row['shape_id']!),
                     feedId,
                     parseInt(row['shape_pt_sequence']!, 10),
                     parseFloat(row['shape_pt_lat']!),
