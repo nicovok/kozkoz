@@ -23,19 +23,26 @@ describe('transit_realtime FeedMessage.decode boundary', () => {
 
     it('preserves vehicle position fields used in processVehiclePositions', () => {
         const feed = transit_realtime.FeedMessage.create({
-            header: transit_realtime.FeedHeader.create({ gtfsRealtimeVersion: '2.0', timestamp: 0 }),
-            entity: [{
-                id: 'e1',
-                vehicle: {
-                    vehicle: { id: 'V1', licensePlate: 'ABC-123' },
-                    trip: { tripId: 'T1', routeId: 'R1' },
-                    position: { latitude: 47.5, longitude: 19.0, bearing: 90, speed: 10 },
-                    currentStatus: transit_realtime.VehiclePosition.VehicleStopStatus.IN_TRANSIT_TO,
-                    currentStopSequence: 3,
-                    stopId: 'S1',
-                    occupancyStatus: transit_realtime.VehiclePosition.OccupancyStatus.MANY_SEATS_AVAILABLE,
+            header: transit_realtime.FeedHeader.create({
+                gtfsRealtimeVersion: '2.0',
+                timestamp: 0,
+            }),
+            entity: [
+                {
+                    id: 'e1',
+                    vehicle: {
+                        vehicle: { id: 'V1', licensePlate: 'ABC-123' },
+                        trip: { tripId: 'T1', routeId: 'R1' },
+                        position: { latitude: 47.5, longitude: 19.0, bearing: 90, speed: 10 },
+                        currentStatus:
+                            transit_realtime.VehiclePosition.VehicleStopStatus.IN_TRANSIT_TO,
+                        currentStopSequence: 3,
+                        stopId: 'S1',
+                        occupancyStatus:
+                            transit_realtime.VehiclePosition.OccupancyStatus.MANY_SEATS_AVAILABLE,
+                    },
                 },
-            }],
+            ],
         });
         const bytes = transit_realtime.FeedMessage.encode(feed).finish();
         const decoded = transit_realtime.FeedMessage.decode(new Uint8Array(bytes));
@@ -46,26 +53,35 @@ describe('transit_realtime FeedMessage.decode boundary', () => {
         expect(vp?.trip?.tripId).toBe('T1');
         expect(vp?.position?.latitude).toBeCloseTo(47.5);
         expect(vp?.position?.bearing).toBeCloseTo(90);
-        expect(vp?.currentStatus).toBe(transit_realtime.VehiclePosition.VehicleStopStatus.IN_TRANSIT_TO);
+        expect(vp?.currentStatus).toBe(
+            transit_realtime.VehiclePosition.VehicleStopStatus.IN_TRANSIT_TO,
+        );
         expect(vp?.currentStopSequence).toBe(3);
-        expect(vp?.occupancyStatus).toBe(transit_realtime.VehiclePosition.OccupancyStatus.MANY_SEATS_AVAILABLE);
+        expect(vp?.occupancyStatus).toBe(
+            transit_realtime.VehiclePosition.OccupancyStatus.MANY_SEATS_AVAILABLE,
+        );
     });
 
     it('preserves service alert fields used in processServiceAlerts', () => {
         const feed = transit_realtime.FeedMessage.create({
-            header: transit_realtime.FeedHeader.create({ gtfsRealtimeVersion: '2.0', timestamp: 0 }),
-            entity: [{
-                id: 'alert-1',
-                alert: {
-                    activePeriod: [{ start: 1710432000, end: 1710518400 }],
-                    cause: transit_realtime.Alert.Cause.STRIKE,
-                    effect: transit_realtime.Alert.Effect.NO_SERVICE,
-                    headerText: {
-                        translation: [{ language: 'en', text: 'Strike action' }],
+            header: transit_realtime.FeedHeader.create({
+                gtfsRealtimeVersion: '2.0',
+                timestamp: 0,
+            }),
+            entity: [
+                {
+                    id: 'alert-1',
+                    alert: {
+                        activePeriod: [{ start: 1710432000, end: 1710518400 }],
+                        cause: transit_realtime.Alert.Cause.STRIKE,
+                        effect: transit_realtime.Alert.Effect.NO_SERVICE,
+                        headerText: {
+                            translation: [{ language: 'en', text: 'Strike action' }],
+                        },
+                        informedEntity: [{ routeId: 'R1' }, { stopId: 'S1' }],
                     },
-                    informedEntity: [{ routeId: 'R1' }, { stopId: 'S1' }],
                 },
-            }],
+            ],
         });
         const bytes = transit_realtime.FeedMessage.encode(feed).finish();
         const decoded = transit_realtime.FeedMessage.decode(new Uint8Array(bytes));
@@ -81,7 +97,10 @@ describe('transit_realtime FeedMessage.decode boundary', () => {
 
     it('header.timestamp=0 indicates no timestamp (not a real Unix epoch)', () => {
         const feed = transit_realtime.FeedMessage.create({
-            header: transit_realtime.FeedHeader.create({ gtfsRealtimeVersion: '2.0', timestamp: 0 }),
+            header: transit_realtime.FeedHeader.create({
+                gtfsRealtimeVersion: '2.0',
+                timestamp: 0,
+            }),
             entity: [],
         });
         const bytes = transit_realtime.FeedMessage.encode(feed).finish();

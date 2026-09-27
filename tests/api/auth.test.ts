@@ -29,7 +29,7 @@ describe('withAuth -- keys configured', () => {
     it('returns 401 with no Authorization header', async () => {
         const res = await withAuth(ok)(req());
         expect(res.status).toBe(401);
-        const body = await res.json() as { error: string };
+        const body = (await res.json()) as { error: string };
         expect(body.error).toBe('Unauthorized');
     });
 

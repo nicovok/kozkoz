@@ -23,7 +23,7 @@ export function queryList(
     const { limit, offset } = pagination;
 
     // Build WHERE clause and bound params from filters
-    const where  = filters.length
+    const where = filters.length
         ? `WHERE ${filters.map((filter) => `${filter.column} = ?`).join(' AND ')}`
         : '';
     const params = filters.map((filter) => filter.value);

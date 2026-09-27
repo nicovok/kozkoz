@@ -2,7 +2,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { unlink } from 'node:fs/promises';
 
-export function makeTmpHelper(prefix: string): { writeTmp: (name: string, content: string) => Promise<string>; cleanupTmp: () => Promise<void> } {
+export function makeTmpHelper(prefix: string): {
+    writeTmp: (name: string, content: string) => Promise<string>;
+    cleanupTmp: () => Promise<void>;
+} {
     const files: string[] = [];
 
     async function writeTmp(name: string, content: string): Promise<string> {
@@ -13,7 +16,7 @@ export function makeTmpHelper(prefix: string): { writeTmp: (name: string, conten
     }
 
     async function cleanupTmp(): Promise<void> {
-        await Promise.all(files.splice(0).map(f => unlink(f).catch(() => {})));
+        await Promise.all(files.splice(0).map((f) => unlink(f).catch(() => {})));
     }
 
     return { writeTmp, cleanupTmp };

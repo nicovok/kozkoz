@@ -21,7 +21,7 @@ export function withAuth(handler: Handler): Handler {
     return (req: Parameters<Handler>[0]): ReturnType<Handler> => {
         if (!_keys) return handler(req);
 
-        const auth  = req.headers.get('Authorization');
+        const auth = req.headers.get('Authorization');
         const token = auth?.startsWith('Bearer ') ? auth.slice(7) : null;
 
         if (!token || !_keys.has(token)) {

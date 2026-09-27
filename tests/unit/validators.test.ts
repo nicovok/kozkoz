@@ -38,7 +38,9 @@ describe('parseIntParam', () => {
     });
 
     it('throws above max', () => {
-        expect(() => parseIntParam('n', '1001', { max: 1000, default: 100 })).toThrow(BadRequestError);
+        expect(() => parseIntParam('n', '1001', { max: 1000, default: 100 })).toThrow(
+            BadRequestError,
+        );
     });
 
     it('accepts value at boundary', () => {
@@ -48,23 +50,33 @@ describe('parseIntParam', () => {
 
 describe('parseFloatParam', () => {
     it('parses a valid float', () => {
-        expect(parseFloatParam('lat', '47.5', { required: true, min: -90, max: 90 })).toBeCloseTo(47.5);
+        expect(parseFloatParam('lat', '47.5', { required: true, min: -90, max: 90 })).toBeCloseTo(
+            47.5,
+        );
     });
 
     it('throws when missing and required', () => {
-        expect(() => parseFloatParam('lat', null, { required: true, min: -90, max: 90 })).toThrow(BadRequestError);
+        expect(() => parseFloatParam('lat', null, { required: true, min: -90, max: 90 })).toThrow(
+            BadRequestError,
+        );
     });
 
     it('throws for non-numeric string', () => {
-        expect(() => parseFloatParam('lat', 'abc', { required: true, min: -90, max: 90 })).toThrow(BadRequestError);
+        expect(() => parseFloatParam('lat', 'abc', { required: true, min: -90, max: 90 })).toThrow(
+            BadRequestError,
+        );
     });
 
     it('throws below min', () => {
-        expect(() => parseFloatParam('lat', '-91', { required: true, min: -90, max: 90 })).toThrow(BadRequestError);
+        expect(() => parseFloatParam('lat', '-91', { required: true, min: -90, max: 90 })).toThrow(
+            BadRequestError,
+        );
     });
 
     it('throws above max', () => {
-        expect(() => parseFloatParam('lng', '181', { required: true, min: -180, max: 180 })).toThrow(BadRequestError);
+        expect(() =>
+            parseFloatParam('lng', '181', { required: true, min: -180, max: 180 }),
+        ).toThrow(BadRequestError);
     });
 });
 
@@ -217,7 +229,9 @@ describe('parseServiceAlertHistoryQuery', () => {
     });
 
     it('throws for invalid since date', () => {
-        expect(() => parseServiceAlertHistoryQuery(makeUrl('/?since=not-a-date'))).toThrow(BadRequestError);
+        expect(() => parseServiceAlertHistoryQuery(makeUrl('/?since=not-a-date'))).toThrow(
+            BadRequestError,
+        );
     });
 });
 

@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'bun:test';
-import { HttpError, BadRequestError, NotFoundError, ServiceUnavailableError } from '../../api/errors';
+import {
+    HttpError,
+    BadRequestError,
+    NotFoundError,
+    ServiceUnavailableError,
+} from '../../api/errors';
 
 describe('HttpError subclasses', () => {
     it('BadRequestError has status 400', () => {

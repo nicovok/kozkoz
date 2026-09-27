@@ -19,35 +19,45 @@ describe('withErrors', () => {
     });
 
     it('converts HttpError to JSON response with correct status', async () => {
-        const handler = withErrors(() => { throw new NotFoundError('not found'); });
+        const handler = withErrors(() => {
+            throw new NotFoundError('not found');
+        });
         const res = await handler(rawReq);
         expect(res.status).toBe(404);
-        const body = await res.json() as { error: string };
+        const body = (await res.json()) as { error: string };
         expect(body.error).toBe('not found');
     });
 
     it('adds CORS headers on HttpError response', async () => {
-        const handler = withErrors(() => { throw new BadRequestError('bad'); });
+        const handler = withErrors(() => {
+            throw new BadRequestError('bad');
+        });
         const res = await handler(rawReq);
         expect(res.headers.get('Access-Control-Allow-Origin')).toBeTruthy();
     });
 
     it('converts unknown Error to 500', async () => {
-        const handler = withErrors(() => { throw new Error('boom'); });
+        const handler = withErrors(() => {
+            throw new Error('boom');
+        });
         const res = await handler(rawReq);
         expect(res.status).toBe(500);
-        const body = await res.json() as { error: string };
+        const body = (await res.json()) as { error: string };
         expect(body.error).toBe('Internal server error');
     });
 
     it('adds CORS headers on 500 response', async () => {
-        const handler = withErrors(() => { throw new Error('boom'); });
+        const handler = withErrors(() => {
+            throw new Error('boom');
+        });
         const res = await handler(rawReq);
         expect(res.headers.get('Access-Control-Allow-Origin')).toBeTruthy();
     });
 
     it('handles non-Error throws without crashing', async () => {
-        const handler = withErrors(() => { throw 'string error'; });
+        const handler = withErrors(() => {
+            throw 'string error';
+        });
         const res = await handler(rawReq);
         expect(res.status).toBe(500);
     });

@@ -13,20 +13,28 @@ export function listRoutes(req: AppRequest, db: Database): Response {
     const conditions: string[] = [];
     const params: (string | number)[] = [];
 
-    if (feedId) { conditions.push('feed_id = ?'); params.push(feedId); }
+    if (feedId) {
+        conditions.push('feed_id = ?');
+        params.push(feedId);
+    }
     if (q) {
-        conditions.push('(LOWER(route_short_name) LIKE LOWER(?) OR LOWER(route_long_name) LIKE LOWER(?))');
+        conditions.push(
+            '(LOWER(route_short_name) LIKE LOWER(?) OR LOWER(route_long_name) LIKE LOWER(?))',
+        );
         params.push(`%${q}%`, `%${q}%`);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const data = (db.query(`SELECT * FROM routes ${where} ORDER BY route_id LIMIT ? OFFSET ?`)
-        .all(...params, limit, offset) as { route_type?: number | null }[])
-        .map(addRouteTypeLabel);
+    const data = (
+        db
+            .query(`SELECT * FROM routes ${where} ORDER BY route_id LIMIT ? OFFSET ?`)
+            .all(...params, limit, offset) as { route_type?: number | null }[]
+    ).map(addRouteTypeLabel);
 
-    const { total } = db.query(`SELECT COUNT(*) as total FROM routes ${where}`)
-        .get(...params) as { total: number };
+    const { total } = db.query(`SELECT COUNT(*) as total FROM routes ${where}`).get(...params) as {
+        total: number;
+    };
 
     return json({ data, total, limit, offset });
 }
@@ -48,14 +56,19 @@ export function getRouteTrips(req: AppRequest, db: Database): Response {
     }
 
     const where = `WHERE ${conditions.join(' AND ')}`;
-    const data = db.query(`
+    const data = db
+        .query(
+            `
         SELECT t.*, r.route_short_name, r.route_long_name, r.route_type, r.route_color
         FROM trips t
         LEFT JOIN routes r ON r.route_id = t.route_id
         ${where} ORDER BY t.trip_id LIMIT ? OFFSET ?
-    `).all(...params, limit, offset);
-    const { total } = db.query(`SELECT COUNT(*) as total FROM trips t ${where}`)
-        .get(...params) as { total: number };
+    `,
+        )
+        .all(...params, limit, offset);
+    const { total } = db.query(`SELECT COUNT(*) as total FROM trips t ${where}`).get(...params) as {
+        total: number;
+    };
 
     return json({ data, total, limit, offset });
 }
@@ -63,7 +76,9 @@ export function getRouteTrips(req: AppRequest, db: Database): Response {
 // GET /api/routes/:id — params: id (route_id)
 export function getRoute(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
-    const row = db.query('SELECT * FROM routes WHERE route_id = ?').get(id) as { route_type?: number | null } | null;
+    const row = db.query('SELECT * FROM routes WHERE route_id = ?').get(id) as {
+        route_type?: number | null;
+    } | null;
 
     if (!row) throw new NotFoundError(`Route not found: ${id}`);
 

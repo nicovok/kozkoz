@@ -14,8 +14,16 @@ describe('pipe', () => {
 
     it('applies one middleware', () => {
         const calls: string[] = [];
-        const handler: Handler = () => { calls.push('handler'); return new Response('ok'); };
-        const m1 = (h: Handler): Handler => (r) => { calls.push('m1'); return h(r); };
+        const handler: Handler = () => {
+            calls.push('handler');
+            return new Response('ok');
+        };
+        const m1 =
+            (h: Handler): Handler =>
+            (r) => {
+                calls.push('m1');
+                return h(r);
+            };
 
         const piped = pipe(handler, m1);
         piped(req);
@@ -26,9 +34,22 @@ describe('pipe', () => {
         // pipe(handler, m1, m2) = m2(m1(handler))
         // so the outermost call is m2, then m1, then handler
         const calls: string[] = [];
-        const handler: Handler = () => { calls.push('handler'); return new Response('ok'); };
-        const m1 = (h: Handler): Handler => (r) => { calls.push('m1'); return h(r); };
-        const m2 = (h: Handler): Handler => (r) => { calls.push('m2'); return h(r); };
+        const handler: Handler = () => {
+            calls.push('handler');
+            return new Response('ok');
+        };
+        const m1 =
+            (h: Handler): Handler =>
+            (r) => {
+                calls.push('m1');
+                return h(r);
+            };
+        const m2 =
+            (h: Handler): Handler =>
+            (r) => {
+                calls.push('m2');
+                return h(r);
+            };
 
         const piped = pipe(handler, m1, m2);
         piped(req);

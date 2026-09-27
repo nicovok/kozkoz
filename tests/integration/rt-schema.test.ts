@@ -8,7 +8,13 @@ describe('applyRtSchema', () => {
         const db = new Database(':memory:');
         applyRtSchema(db);
         const tableNames = tables(db);
-        for (const table of ['vehicles', 'vehicle_positions', 'trip_delays', 'service_alerts', 'service_alert_entities']) {
+        for (const table of [
+            'vehicles',
+            'vehicle_positions',
+            'trip_delays',
+            'service_alerts',
+            'service_alert_entities',
+        ]) {
             expect(tableNames).toContain(table);
         }
     });

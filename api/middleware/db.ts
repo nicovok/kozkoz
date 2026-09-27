@@ -10,7 +10,9 @@ export function withDb(handler: DbHandler): Handler {
             return await handler(req, db);
         } catch (err) {
             if (err instanceof DbNotInitializedError)
-                throw new ServiceUnavailableError('Database not yet available — pipeline is still building');
+                throw new ServiceUnavailableError(
+                    'Database not yet available — pipeline is still building',
+                );
             throw err;
         }
     };

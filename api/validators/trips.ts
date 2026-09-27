@@ -3,7 +3,7 @@ import { parseListQuery, type ListQuery } from './list';
 
 export type TripListQuery = ListQuery & {
     routeId: string | null;
-    date: string | null;    // YYYYMMDD (GTFS format)
+    date: string | null; // YYYYMMDD (GTFS format)
     dateIso: string | null; // YYYY-MM-DD (SQLite strftime)
 };
 

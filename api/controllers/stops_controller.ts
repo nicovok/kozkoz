@@ -3,19 +3,33 @@ import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
 import { stopTimesWithRt, stopTimesCount, departuresFromStop, nearbyStops } from '../queries';
-import { parseListQuery, parsePagination, parseDeparturesQuery, parseNearbyQuery, parseBboxQuery } from '../validators';
+import {
+    parseListQuery,
+    parsePagination,
+    parseDeparturesQuery,
+    parseNearbyQuery,
+    parseBboxQuery,
+} from '../validators';
 import { addRouteTypeLabel, addLocationTypeLabel } from '../enums';
 
 const STOP_STOP_TIMES_WITH_RT = stopTimesWithRt('stop_id', 'arrival_time');
 
 // GET /api/stops/nearby — query: lat, lng, radius_m?, feed_id?, limit?
 export function getNearbyStops(req: AppRequest, db: Database): Response {
-    const { lat, lng, radiusM, deltaLat, deltaLng, feedId, limit } = parseNearbyQuery(new URL(req.url));
+    const { lat, lng, radiusM, deltaLat, deltaLng, feedId, limit } = parseNearbyQuery(
+        new URL(req.url),
+    );
 
     const params: (number | string)[] = [
-        lat, lat, lat, lng, lng,           // haversine args
-        lat - deltaLat, lat + deltaLat,    // bbox lat range
-        lng - deltaLng, lng + deltaLng,    // bbox lng range
+        lat,
+        lat,
+        lat,
+        lng,
+        lng, // haversine args
+        lat - deltaLat,
+        lat + deltaLat, // bbox lat range
+        lng - deltaLng,
+        lng + deltaLng, // bbox lng range
     ];
     if (feedId) params.push(feedId);
     params.push(radiusM, limit);
@@ -33,20 +47,41 @@ export function listStops(req: AppRequest, db: Database): Response {
     const conditions: string[] = [];
     const params: (string | number)[] = [];
 
-    if (feedId)          { conditions.push('feed_id = ?');                    params.push(feedId); }
-    if (q)               { conditions.push('LOWER(stop_name) LIKE LOWER(?)'); params.push(`%${q}%`); }
-    if (bbox.minLat != null) { conditions.push('stop_lat >= ?');              params.push(bbox.minLat); }
-    if (bbox.maxLat != null) { conditions.push('stop_lat <= ?');              params.push(bbox.maxLat); }
-    if (bbox.minLng != null) { conditions.push('stop_lon >= ?');              params.push(bbox.minLng); }
-    if (bbox.maxLng != null) { conditions.push('stop_lon <= ?');              params.push(bbox.maxLng); }
+    if (feedId) {
+        conditions.push('feed_id = ?');
+        params.push(feedId);
+    }
+    if (q) {
+        conditions.push('LOWER(stop_name) LIKE LOWER(?)');
+        params.push(`%${q}%`);
+    }
+    if (bbox.minLat != null) {
+        conditions.push('stop_lat >= ?');
+        params.push(bbox.minLat);
+    }
+    if (bbox.maxLat != null) {
+        conditions.push('stop_lat <= ?');
+        params.push(bbox.maxLat);
+    }
+    if (bbox.minLng != null) {
+        conditions.push('stop_lon >= ?');
+        params.push(bbox.minLng);
+    }
+    if (bbox.maxLng != null) {
+        conditions.push('stop_lon <= ?');
+        params.push(bbox.maxLng);
+    }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const data = (db.query(`SELECT * FROM stops ${where} ORDER BY stop_id LIMIT ? OFFSET ?`)
-        .all(...params, limit, offset) as { location_type?: number | null }[])
-        .map(addLocationTypeLabel);
-    const { total } = db.query(`SELECT COUNT(*) as total FROM stops ${where}`)
-        .get(...params) as { total: number };
+    const data = (
+        db
+            .query(`SELECT * FROM stops ${where} ORDER BY stop_id LIMIT ? OFFSET ?`)
+            .all(...params, limit, offset) as { location_type?: number | null }[]
+    ).map(addLocationTypeLabel);
+    const { total } = db.query(`SELECT COUNT(*) as total FROM stops ${where}`).get(...params) as {
+        total: number;
+    };
 
     return json({ data, total, limit, offset });
 }
@@ -54,7 +89,9 @@ export function listStops(req: AppRequest, db: Database): Response {
 // GET /api/stops/:id — params: id (stop_id)
 export function getStop(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
-    const row = db.query('SELECT * FROM stops WHERE stop_id = ?').get(id) as { location_type?: number | null } | null;
+    const row = db.query('SELECT * FROM stops WHERE stop_id = ?').get(id) as {
+        location_type?: number | null;
+    } | null;
 
     if (!row) throw new NotFoundError(`Stop not found: ${id}`);
 
@@ -74,10 +111,12 @@ export function getStopDepartures(req: AppRequest, db: Database): Response {
     if (routeId) params.push(routeId);
     params.push(limit);
 
-    const rows = db.query(departuresFromStop(routeId !== null))
-        .all(...params) as Record<string, unknown>[];
+    const rows = db.query(departuresFromStop(routeId !== null)).all(...params) as Record<
+        string,
+        unknown
+    >[];
 
-    const data = rows.map(row => addRouteTypeLabel(row as { route_type?: number | null }));
+    const data = rows.map((row) => addRouteTypeLabel(row as { route_type?: number | null }));
 
     return json({ data, date, time, route_id: routeId, limit });
 }

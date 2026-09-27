@@ -38,7 +38,9 @@ describe('withDb', () => {
     });
 
     it('re-throws DbNotInitializedError as ServiceUnavailableError', async () => {
-        const { withDb } = await setupMock(() => { throw new DbNotInitializedError('not ready'); });
+        const { withDb } = await setupMock(() => {
+            throw new DbNotInitializedError('not ready');
+        });
         const handler: DbHandler = () => new Response('ok');
 
         await expect(withDb(handler)(appReq)).rejects.toBeInstanceOf(ServiceUnavailableError);
@@ -46,20 +48,24 @@ describe('withDb', () => {
 
     it('re-throws other errors unchanged', async () => {
         const boom = new Error('some other error');
-        const { withDb } = await setupMock(() => { throw boom; });
+        const { withDb } = await setupMock(() => {
+            throw boom;
+        });
         const handler: DbHandler = () => new Response('ok');
 
         await expect(withDb(handler)(appReq)).rejects.toBe(boom);
     });
 
     it('combined with withErrors: DbNotInitializedError produces 503 JSON', async () => {
-        const { withDb } = await setupMock(() => { throw new DbNotInitializedError('not ready'); });
+        const { withDb } = await setupMock(() => {
+            throw new DbNotInitializedError('not ready');
+        });
         const handler: DbHandler = () => new Response('ok');
         const piped = withErrors(withDb(handler));
         const res = await piped(appReq);
 
         expect(res.status).toBe(503);
-        const body = await res.json() as { error: string };
+        const body = (await res.json()) as { error: string };
         expect(body.error).toContain('not yet available');
     });
 });

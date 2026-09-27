@@ -8,7 +8,12 @@ import { FeedSourceBase } from './fetcher';
 import { GtfsFeedLoader } from './loader';
 import { getTempDir } from './tmp';
 
-async function processFeed(config: FeedConfig, shadow: Database, tempDir: string, log: Logger): Promise<string[]> {
+async function processFeed(
+    config: FeedConfig,
+    shadow: Database,
+    tempDir: string,
+    log: Logger,
+): Promise<string[]> {
     const cleanupPaths: string[] = [];
 
     try {
@@ -49,7 +54,7 @@ export async function runPipeline(feeds: FeedConfig[], log: Logger): Promise<voi
     let swapped = false;
     try {
         for (const config of feeds) {
-            cleanupPaths.push(...await processFeed(config, shadow, tempDir, log));
+            cleanupPaths.push(...(await processFeed(config, shadow, tempDir, log)));
         }
         await swapDb(shadow, shadowPath);
         swapped = true;
@@ -59,7 +64,7 @@ export async function runPipeline(feeds: FeedConfig[], log: Logger): Promise<voi
                 await unlink(shadowPath + suffix).catch(() => {});
             }
         }
-        await Promise.all(cleanupPaths.map(p => rm(p, { recursive: true, force: true })));
+        await Promise.all(cleanupPaths.map((p) => rm(p, { recursive: true, force: true })));
     }
 
     const elapsed = ((Date.now() - startedAt) / 1000).toFixed(1);

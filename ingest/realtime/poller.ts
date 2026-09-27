@@ -22,7 +22,10 @@ export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<void>
 
     if (config.vehiclePositionsUrl) {
         try {
-            const { feed, observedAt } = await fetchAndDecode(config.vehiclePositionsUrl, config.auth);
+            const { feed, observedAt } = await fetchAndDecode(
+                config.vehiclePositionsUrl,
+                config.auth,
+            );
             vpRows = processVehiclePositions(config.id, feed, observedAt);
         } catch (err) {
             log.warn(`[${config.id}] vehicle positions failed:`, err);

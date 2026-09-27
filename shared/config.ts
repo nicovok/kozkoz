@@ -9,8 +9,7 @@ export interface FeedSource {
 }
 
 export type FeedSourceConfig =
-    | { type: 'remote'; url: string; auth?: string }
-    | { type: 'local'; path: string };
+    { type: 'remote'; url: string; auth?: string } | { type: 'local'; path: string };
 
 export type FeedConfig = {
     id: string;
@@ -67,7 +66,12 @@ function optStr(raw: Record<string, unknown>, field: string, fallback: string): 
     return typeof val === 'string' && val ? val : fallback;
 }
 
-function optNum(raw: Record<string, unknown>, field: string, check: (n: number) => boolean, fallback: number): number {
+function optNum(
+    raw: Record<string, unknown>,
+    field: string,
+    check: (n: number) => boolean,
+    fallback: number,
+): number {
     const val = raw[field];
     return typeof val === 'number' && check(val) ? val : fallback;
 }
@@ -83,9 +87,10 @@ function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
         throw new ConfigError(`${ctx}: either url or path is required`);
     }
 
-    const source: FeedSourceConfig = typeof url === 'string'
-        ? { type: 'remote', url, ...(typeof auth === 'string' ? { auth } : {}) }
-        : { type: 'local', path: path as string };
+    const source: FeedSourceConfig =
+        typeof url === 'string'
+            ? { type: 'remote', url, ...(typeof auth === 'string' ? { auth } : {}) }
+            : { type: 'local', path: path as string };
 
     return { id, source };
 }
@@ -94,9 +99,12 @@ function parseRtFeed(raw: Record<string, unknown>, index: number): RtFeedConfig 
     const id = requireString(raw, 'id', `rt_feeds[${index}]`);
 
     const result: RtFeedConfig = { id };
-    if (typeof raw['vehicle_positions_url'] === 'string') result.vehiclePositionsUrl = raw['vehicle_positions_url'];
-    if (typeof raw['trip_updates_url'] === 'string') result.tripUpdatesUrl = raw['trip_updates_url'];
-    if (typeof raw['service_alerts_url'] === 'string') result.serviceAlertsUrl = raw['service_alerts_url'];
+    if (typeof raw['vehicle_positions_url'] === 'string')
+        result.vehiclePositionsUrl = raw['vehicle_positions_url'];
+    if (typeof raw['trip_updates_url'] === 'string')
+        result.tripUpdatesUrl = raw['trip_updates_url'];
+    if (typeof raw['service_alerts_url'] === 'string')
+        result.serviceAlertsUrl = raw['service_alerts_url'];
     if (typeof raw['auth'] === 'string') result.auth = raw['auth'];
 
     return result;
@@ -124,13 +132,13 @@ export async function loadConfig(configFile = CONFIG_FILE): Promise<AppConfig> {
 
     const sec = (key: string): Record<string, unknown> => {
         const val = raw[key];
-        return typeof val === 'object' && val !== null ? val as Record<string, unknown> : {};
+        return typeof val === 'object' && val !== null ? (val as Record<string, unknown>) : {};
     };
 
-    const rawApi      = sec('api');
+    const rawApi = sec('api');
     const rawDatabase = sec('database');
     const rawPipeline = sec('pipeline');
-    const rawLogging  = sec('logging');
+    const rawLogging = sec('logging');
 
     const rawApiKeys = rawApi['api_keys'];
     const apiKeys = Array.isArray(rawApiKeys)
@@ -138,19 +146,19 @@ export async function loadConfig(configFile = CONFIG_FILE): Promise<AppConfig> {
         : [];
 
     const api: ApiConfig = {
-        port:       optNum(rawApi, 'port', n => n > 0, 3000),
+        port: optNum(rawApi, 'port', (n) => n > 0, 3000),
         corsOrigin: optStr(rawApi, 'cors_origin', '*'),
         apiKeys,
     };
 
     const database: DatabaseConfig = {
-        dir:  resolve(optStr(rawDatabase, 'dir',  './data')),
+        dir: resolve(optStr(rawDatabase, 'dir', './data')),
         name: optStr(rawDatabase, 'name', 'kozkoz'),
     };
 
     const pipeline: PipelineConfig = {
         refreshCron: optStr(rawPipeline, 'refresh_cron', '@hourly'),
-        rtPollCron:  optStr(rawPipeline, 'rt_poll_cron', '* * * * *'),
+        rtPollCron: optStr(rawPipeline, 'rt_poll_cron', '* * * * *'),
     };
 
     const logging: LoggingConfig = {

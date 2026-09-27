@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'bun:test';
-import { addRouteTypeLabel, addCurrentStatusLabel, addLocationTypeLabel, addAlertLabels } from '../../api/enums';
+import {
+    addRouteTypeLabel,
+    addCurrentStatusLabel,
+    addLocationTypeLabel,
+    addAlertLabels,
+} from '../../api/enums';
 
 describe('addRouteTypeLabel', () => {
     it('maps known route types', () => {
@@ -25,9 +30,15 @@ describe('addRouteTypeLabel', () => {
 
 describe('addCurrentStatusLabel', () => {
     it('maps known statuses', () => {
-        expect(addCurrentStatusLabel({ current_status: 0 }).current_status_label).toBe('INCOMING_AT');
-        expect(addCurrentStatusLabel({ current_status: 1 }).current_status_label).toBe('STOPPED_AT');
-        expect(addCurrentStatusLabel({ current_status: 2 }).current_status_label).toBe('IN_TRANSIT_TO');
+        expect(addCurrentStatusLabel({ current_status: 0 }).current_status_label).toBe(
+            'INCOMING_AT',
+        );
+        expect(addCurrentStatusLabel({ current_status: 1 }).current_status_label).toBe(
+            'STOPPED_AT',
+        );
+        expect(addCurrentStatusLabel({ current_status: 2 }).current_status_label).toBe(
+            'IN_TRANSIT_TO',
+        );
     });
 
     it('returns null for unknown', () => {

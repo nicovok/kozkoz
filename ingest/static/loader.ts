@@ -21,14 +21,21 @@ export class GtfsFeedLoader {
     ) {}
 
     async load(extractDir: string): Promise<FeedStats> {
-        const stats: FeedStats = { feedId: this.feedId, routes: 0, stops: 0, trips: 0, stopTimes: 0 };
+        const stats: FeedStats = {
+            feedId: this.feedId,
+            routes: 0,
+            stops: 0,
+            trips: 0,
+            stopTimes: 0,
+        };
 
         for (const entity of this.entityDefinitions()) {
             const filePath = join(extractDir, entity.file);
             const exists = await Bun.file(filePath).exists();
 
             if (!exists) {
-                if (entity.required) throw new FeedLoadError(`${this.feedId}: ${entity.file} missing`);
+                if (entity.required)
+                    throw new FeedLoadError(`${this.feedId}: ${entity.file} missing`);
                 continue;
             }
 

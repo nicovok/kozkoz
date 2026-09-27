@@ -73,4 +73,3 @@ export type GtfsShape = {
     shape_pt_sequence: string;
     shape_dist_traveled?: string;
 };
-

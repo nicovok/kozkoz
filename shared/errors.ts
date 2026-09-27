@@ -12,7 +12,10 @@ export class DbNotInitializedError extends DbError {
 
 export class DbVersionNotFoundError extends DbError {
     override readonly name = 'DbVersionNotFoundError';
-    constructor(message: string, public readonly nearest: string | null = null) {
+    constructor(
+        message: string,
+        public readonly nearest: string | null = null,
+    ) {
         super(message);
     }
 }

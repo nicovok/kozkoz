@@ -13,15 +13,29 @@ function parseCsvLine(line: string): string[] {
             const isEscapedQuote = char === '"' && line[i + 1] === '"';
             const isClosingQuote = char === '"' && !isEscapedQuote;
 
-            if (isEscapedQuote) { current += '"'; i++; continue; }
-            if (isClosingQuote) { inQuotes = false; continue; }
+            if (isEscapedQuote) {
+                current += '"';
+                i++;
+                continue;
+            }
+            if (isClosingQuote) {
+                inQuotes = false;
+                continue;
+            }
 
             current += char;
             continue;
         }
 
-        if (char === '"') { inQuotes = true; continue; }
-        if (char === ',') { fields.push(current); current = ''; continue; }
+        if (char === '"') {
+            inQuotes = true;
+            continue;
+        }
+        if (char === ',') {
+            fields.push(current);
+            current = '';
+            continue;
+        }
 
         current += char;
     }
@@ -30,7 +44,9 @@ function parseCsvLine(line: string): string[] {
     return fields;
 }
 
-export async function* parseCsv<T extends Record<string, string>>(filePath: string): AsyncGenerator<T> {
+export async function* parseCsv<T extends Record<string, string>>(
+    filePath: string,
+): AsyncGenerator<T> {
     const reader = createInterface({
         input: createReadStream(filePath),
         crlfDelay: Infinity,
@@ -49,6 +65,8 @@ export async function* parseCsv<T extends Record<string, string>>(filePath: stri
         }
 
         const values = parseCsvLine(line);
-        yield Object.fromEntries(headers.map((header, index) => [header, values[index]?.trim() ?? ''])) as T;
+        yield Object.fromEntries(
+            headers.map((header, index) => [header, values[index]?.trim() ?? '']),
+        ) as T;
     }
 }

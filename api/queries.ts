@@ -121,7 +121,10 @@ export const TRIP_STOP_AT_SEQUENCE = `
     WHERE st.trip_id = ? AND st.stop_sequence = ?
 `;
 
-export function stopTimesWithRt(filterColumn: 'trip_id' | 'stop_id', orderBy: 'stop_sequence' | 'arrival_time'): string {
+export function stopTimesWithRt(
+    filterColumn: 'trip_id' | 'stop_id',
+    orderBy: 'stop_sequence' | 'arrival_time',
+): string {
     return `
     WITH base AS (
         SELECT

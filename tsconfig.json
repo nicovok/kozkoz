@@ -10,16 +10,16 @@
 
         // Path aliases
         "paths": {
-            "@shared":     ["./shared/index.ts"],
-            "@shared/*":   ["./shared/*"],
-            "@store":      ["./store/index.ts"],
-            "@store/*":    ["./store/*"],
-            "@gtfs":       ["./ingest/static/index.ts"],
-            "@gtfs/*":     ["./ingest/static/*"],
-            "@api":        ["./api/index.ts"],
-            "@api/*":      ["./api/*"],
-            "@gtfs-rt":    ["./ingest/realtime/index.ts"],
-            "@gtfs-rt/*":  ["./ingest/realtime/*"]
+            "@shared": ["./shared/index.ts"],
+            "@shared/*": ["./shared/*"],
+            "@store": ["./store/index.ts"],
+            "@store/*": ["./store/*"],
+            "@gtfs": ["./ingest/static/index.ts"],
+            "@gtfs/*": ["./ingest/static/*"],
+            "@api": ["./api/index.ts"],
+            "@api/*": ["./api/*"],
+            "@gtfs-rt": ["./ingest/realtime/index.ts"],
+            "@gtfs-rt/*": ["./ingest/realtime/*"]
         },
 
         // Bundler mode

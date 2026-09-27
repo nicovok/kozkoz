@@ -1,5 +1,6 @@
 {
     "name": "kozkoz",
+    "version": "0.1.0",
     "module": "main.ts",
     "type": "module",
     "license": "PolyForm-Noncommercial-1.0.0",

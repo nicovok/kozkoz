@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { makeTimestamp, getDbDir, getDbName, getSymlinkPath, getRtDbPath, initDatabaseConfig } from '../../store/db';
+import {
+    makeTimestamp,
+    getDbDir,
+    getDbName,
+    getSymlinkPath,
+    getRtDbPath,
+    initDatabaseConfig,
+} from '../../store/db';
 
 describe('makeTimestamp', () => {
     it('returns a filesystem-safe ISO-8601 string', () => {

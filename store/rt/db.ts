@@ -10,10 +10,10 @@ const log = new Logger('db');
 let _rtDb: Database | null = null;
 
 type RtStmts = {
-    upsertVehicle:            Statement;
-    insertPosition:           Statement;
-    insertTripDelay:          Statement;
-    insertServiceAlert:       Statement;
+    upsertVehicle: Statement;
+    insertPosition: Statement;
+    insertTripDelay: Statement;
+    insertServiceAlert: Statement;
     insertServiceAlertEntity: Statement;
 };
 
@@ -127,39 +127,77 @@ export type ServiceAlertEntityRow = {
 
 export function insertVehiclePosition(db: Database, row: VehiclePositionRow): void {
     const { upsertVehicle, insertPosition } = getStmts(db);
-    upsertVehicle.run(row.vehicle_id, row.feed_id, row.license_plate ?? null, row.observed_at, row.observed_at);
+    upsertVehicle.run(
+        row.vehicle_id,
+        row.feed_id,
+        row.license_plate ?? null,
+        row.observed_at,
+        row.observed_at,
+    );
     insertPosition.run(
-        row.vehicle_id, row.feed_id, row.trip_id ?? null, row.route_id ?? null,
-        row.latitude, row.longitude, row.bearing ?? null, row.speed ?? null,
-        row.current_status ?? null, row.stop_sequence ?? null, row.stop_id ?? null,
-        row.congestion ?? null, row.occupancy ?? null, row.observed_at,
+        row.vehicle_id,
+        row.feed_id,
+        row.trip_id ?? null,
+        row.route_id ?? null,
+        row.latitude,
+        row.longitude,
+        row.bearing ?? null,
+        row.speed ?? null,
+        row.current_status ?? null,
+        row.stop_sequence ?? null,
+        row.stop_id ?? null,
+        row.congestion ?? null,
+        row.occupancy ?? null,
+        row.observed_at,
     );
 }
 
 export function insertTripDelay(db: Database, row: TripDelayRow): void {
     const { insertTripDelay: stmt } = getStmts(db);
     stmt.run(
-        row.trip_id, row.feed_id, row.route_id ?? null, row.vehicle_id ?? null,
-        row.start_date ?? null, row.start_time ?? null, row.stop_sequence ?? null,
-        row.stop_id ?? null, row.arrival_delay ?? null, row.departure_delay ?? null,
-        row.schedule_rel ?? null, row.observed_at,
+        row.trip_id,
+        row.feed_id,
+        row.route_id ?? null,
+        row.vehicle_id ?? null,
+        row.start_date ?? null,
+        row.start_time ?? null,
+        row.stop_sequence ?? null,
+        row.stop_id ?? null,
+        row.arrival_delay ?? null,
+        row.departure_delay ?? null,
+        row.schedule_rel ?? null,
+        row.observed_at,
     );
 }
 
-export function insertServiceAlert(db: Database, alert: ServiceAlertRow, entities: ServiceAlertEntityRow[]): void {
+export function insertServiceAlert(
+    db: Database,
+    alert: ServiceAlertRow,
+    entities: ServiceAlertEntityRow[],
+): void {
     const { insertServiceAlert: alertStmt, insertServiceAlertEntity: entityStmt } = getStmts(db);
     const { lastInsertRowid } = alertStmt.run(
-        alert.alert_id, alert.feed_id, alert.cause ?? null, alert.effect ?? null,
-        alert.active_start ?? null, alert.active_end ?? null,
-        alert.header_text ?? null, alert.description_text ?? null,
-        alert.url ?? null, alert.observed_at,
+        alert.alert_id,
+        alert.feed_id,
+        alert.cause ?? null,
+        alert.effect ?? null,
+        alert.active_start ?? null,
+        alert.active_end ?? null,
+        alert.header_text ?? null,
+        alert.description_text ?? null,
+        alert.url ?? null,
+        alert.observed_at,
     );
 
     const alertId = Number(lastInsertRowid);
     for (const entity of entities) {
         entityStmt.run(
-            alertId, entity.feed_id, entity.route_id ?? null, entity.route_type ?? null,
-            entity.trip_id ?? null, entity.stop_id ?? null,
+            alertId,
+            entity.feed_id,
+            entity.route_id ?? null,
+            entity.route_type ?? null,
+            entity.trip_id ?? null,
+            entity.stop_id ?? null,
         );
     }
 }

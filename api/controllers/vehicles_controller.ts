@@ -13,11 +13,19 @@ import {
 import { addCurrentStatusLabel, addRouteTypeLabel } from '../enums';
 import { getCorsHeaders } from '../middleware';
 
-type VehicleRow = { current_status?: number | null; route_type?: number | null; [key: string]: unknown };
+type VehicleRow = {
+    current_status?: number | null;
+    route_type?: number | null;
+    [key: string]: unknown;
+};
 type PositionRow = { current_status?: number | null; [key: string]: unknown };
 
-function enrichVehicle(row: VehicleRow) { return addRouteTypeLabel(addCurrentStatusLabel(row)); }
-function enrichPosition(row: PositionRow) { return addCurrentStatusLabel(row); }
+function enrichVehicle(row: VehicleRow) {
+    return addRouteTypeLabel(addCurrentStatusLabel(row));
+}
+function enrichPosition(row: PositionRow) {
+    return addCurrentStatusLabel(row);
+}
 
 const LATEST_POSITION_JOIN = `
     JOIN rt.vehicle_positions vp ON vp.id = (
@@ -39,29 +47,50 @@ const VEHICLES_WITH_LAST_POSITION = `
     LEFT JOIN routes r ON r.route_id = vp.route_id
 `;
 
-function buildVehicleFilters(feedId: string | null, bbox: BboxQuery): {
+function buildVehicleFilters(
+    feedId: string | null,
+    bbox: BboxQuery,
+): {
     where: string;
     params: (string | number)[];
 } {
     const conditions: string[] = [];
     const params: (string | number)[] = [];
 
-    if (feedId) { conditions.push('v.feed_id = ?'); params.push(feedId); }
-    if (bbox.minLat != null) { conditions.push('vp.latitude >= ?');  params.push(bbox.minLat); }
-    if (bbox.maxLat != null) { conditions.push('vp.latitude <= ?');  params.push(bbox.maxLat); }
-    if (bbox.minLng != null) { conditions.push('vp.longitude >= ?'); params.push(bbox.minLng); }
-    if (bbox.maxLng != null) { conditions.push('vp.longitude <= ?'); params.push(bbox.maxLng); }
+    if (feedId) {
+        conditions.push('v.feed_id = ?');
+        params.push(feedId);
+    }
+    if (bbox.minLat != null) {
+        conditions.push('vp.latitude >= ?');
+        params.push(bbox.minLat);
+    }
+    if (bbox.maxLat != null) {
+        conditions.push('vp.latitude <= ?');
+        params.push(bbox.maxLat);
+    }
+    if (bbox.minLng != null) {
+        conditions.push('vp.longitude >= ?');
+        params.push(bbox.minLng);
+    }
+    if (bbox.maxLng != null) {
+        conditions.push('vp.longitude <= ?');
+        params.push(bbox.maxLng);
+    }
 
     return {
-        where:  conditions.length ? `WHERE ${conditions.join(' AND ')}` : '',
+        where: conditions.length ? `WHERE ${conditions.join(' AND ')}` : '',
         params,
     };
 }
 
 function queryVehicles(db: Database, feedId: string | null, bbox: BboxQuery): VehicleRow[] {
     const { where, params } = buildVehicleFilters(feedId, bbox);
-    return (db.query(`${VEHICLES_WITH_LAST_POSITION} ${where} ORDER BY v.last_seen DESC`)
-        .all(...params) as VehicleRow[]).map(enrichVehicle);
+    return (
+        db
+            .query(`${VEHICLES_WITH_LAST_POSITION} ${where} ORDER BY v.last_seen DESC`)
+            .all(...params) as VehicleRow[]
+    ).map(enrichVehicle);
 }
 
 // GET /api/vehicles — query: feed_id?, min_lat?, min_lng?, max_lat?, max_lng?, limit?, offset?
@@ -71,14 +100,22 @@ export function listVehicles(req: AppRequest, db: Database): Response {
     const bbox = parseBboxQuery(url);
     const { where, params } = buildVehicleFilters(feedId, bbox);
 
-    const data = (db.query(
-        `${VEHICLES_WITH_LAST_POSITION} ${where} ORDER BY v.last_seen DESC LIMIT ? OFFSET ?`
-    ).all(...params, limit, offset) as VehicleRow[]).map(enrichVehicle);
+    const data = (
+        db
+            .query(
+                `${VEHICLES_WITH_LAST_POSITION} ${where} ORDER BY v.last_seen DESC LIMIT ? OFFSET ?`,
+            )
+            .all(...params, limit, offset) as VehicleRow[]
+    ).map(enrichVehicle);
 
-    const { total } = db.query(`
+    const { total } = db
+        .query(
+            `
         SELECT COUNT(*) AS total FROM rt.vehicles v
         ${LATEST_POSITION_JOIN} ${where}
-    `).get(...params) as { total: number };
+    `,
+        )
+        .get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
 }
@@ -87,9 +124,9 @@ export function listVehicles(req: AppRequest, db: Database): Response {
 export function getVehicle(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
 
-    const row = db.query(
-        `${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ?`
-    ).get(id) as VehicleRow | null;
+    const row = db
+        .query(`${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ?`)
+        .get(id) as VehicleRow | null;
 
     if (!row) throw new NotFoundError(`Vehicle not found: ${id}`);
 
@@ -107,19 +144,35 @@ export function getVehiclePositions(req: AppRequest, db: Database): Response {
     const conditions = ['vehicle_id = ?'];
     const params: (string | number)[] = [id];
 
-    if (since) { conditions.push('observed_at >= ?'); params.push(since); }
-    if (until) { conditions.push('observed_at <= ?'); params.push(until); }
+    if (since) {
+        conditions.push('observed_at >= ?');
+        params.push(since);
+    }
+    if (until) {
+        conditions.push('observed_at <= ?');
+        params.push(until);
+    }
 
     const where = `WHERE ${conditions.join(' AND ')}`;
 
-    const data = (db.query(`
+    const data = (
+        db
+            .query(
+                `
         SELECT * FROM rt.vehicle_positions ${where}
         ORDER BY observed_at DESC LIMIT ? OFFSET ?
-    `).all(...params, limit, offset) as PositionRow[]).map(enrichPosition);
+    `,
+            )
+            .all(...params, limit, offset) as PositionRow[]
+    ).map(enrichPosition);
 
-    const { total } = db.query(`
+    const { total } = db
+        .query(
+            `
         SELECT COUNT(*) AS total FROM rt.vehicle_positions ${where}
-    `).get(...params) as { total: number };
+    `,
+        )
+        .get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
 }
@@ -131,9 +184,9 @@ export function streamVehicles(req: AppRequest, db: Database): Response {
 
     const sseHeaders = {
         ...getCorsHeaders(),
-        'Content-Type':  'text/event-stream',
+        'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache',
-        'Connection':    'keep-alive',
+        Connection: 'keep-alive',
     };
 
     const stream = new ReadableStream({

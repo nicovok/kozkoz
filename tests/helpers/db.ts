@@ -3,8 +3,11 @@ import { applyGtfsSchema, registerFeed } from '@store';
 import { applyRtSchema } from '../../store/rt/schema';
 
 export function tables(db: Database): string[] {
-    return (db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
-        .all() as { name: string }[]).map(r => r.name);
+    return (
+        db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as {
+            name: string;
+        }[]
+    ).map((r) => r.name);
 }
 
 // Applies the RT schema to a DB that already has rt.* attached.
@@ -139,8 +142,8 @@ export function makeBridgeDb(): Database {
     db.run("ATTACH DATABASE ':memory:' AS rt");
     applyRtSchemaAttached(db);
 
-    const now   = new Date().toISOString();
-    const past  = new Date(Date.now() - 86_400_000).toISOString(); // -1 day
+    const now = new Date().toISOString();
+    const past = new Date(Date.now() - 86_400_000).toISOString(); // -1 day
     const future = new Date(Date.now() + 86_400_000).toISOString(); // +1 day
 
     db.run(`

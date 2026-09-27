@@ -43,7 +43,10 @@ describe('loadConfig', () => {
         const cfg = await loadConfig(path);
         expect(cfg.feeds).toHaveLength(1);
         expect(cfg.feeds[0]!.id).toBe('bkk');
-        expect(cfg.feeds[0]!.source).toMatchObject({ type: 'remote', url: 'https://example.com/gtfs.zip' });
+        expect(cfg.feeds[0]!.source).toMatchObject({
+            type: 'remote',
+            url: 'https://example.com/gtfs.zip',
+        });
     });
 
     it('applies defaults when sections are absent', async () => {
@@ -70,11 +73,14 @@ describe('loadConfig', () => {
     });
 
     it('parses local feed with path', async () => {
-        const path = await writeTmp('local.toml', `
+        const path = await writeTmp(
+            'local.toml',
+            `
 [[feeds]]
 id = "local"
 path = "/data/gtfs.zip"
-`);
+`,
+        );
         const cfg = await loadConfig(path);
         expect(cfg.feeds[0]!.source).toMatchObject({ type: 'local', path: '/data/gtfs.zip' });
     });
@@ -94,13 +100,16 @@ path = "/data/gtfs.zip"
     });
 
     it('filters out non-string api_keys entries', async () => {
-        const path = await writeTmp('bad-keys.toml', `
+        const path = await writeTmp(
+            'bad-keys.toml',
+            `
 [[feeds]]
 id = "x"
 url = "https://x.com/f.zip"
 [api]
 api_keys = ["valid", 123, true, "also-valid"]
-`);
+`,
+        );
         const cfg = await loadConfig(path);
         expect(cfg.api.apiKeys).toEqual(['valid', 'also-valid']);
     });

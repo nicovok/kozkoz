@@ -14,6 +14,8 @@ export function applyGtfsSchema(db: Database): void {
 }
 
 export function registerFeed(db: Database, feedId: string): void {
-    db.prepare(`INSERT OR REPLACE INTO feeds (feed_id, fetched_at) VALUES (?, ?)`)
-        .run(feedId, new Date().toISOString());
+    db.prepare(`INSERT OR REPLACE INTO feeds (feed_id, fetched_at) VALUES (?, ?)`).run(
+        feedId,
+        new Date().toISOString(),
+    );
 }

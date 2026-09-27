@@ -17,9 +17,9 @@ type RawAlertRow = {
 function parseAlertTexts(row: RawAlertRow) {
     return {
         ...row,
-        header_text:      row.header_text      ? JSON.parse(row.header_text)      : null,
+        header_text: row.header_text ? JSON.parse(row.header_text) : null,
         description_text: row.description_text ? JSON.parse(row.description_text) : null,
-        url:              row.url              ? JSON.parse(row.url)              : null,
+        url: row.url ? JSON.parse(row.url) : null,
     };
 }
 
@@ -76,26 +76,44 @@ export function listServiceAlerts(_req: AppRequest, db: Database): Response {
 
 // GET /api/service-alerts/history — query: feed_id?, since?, until?, route_id?, stop_id?, limit?, offset?
 export function listServiceAlertsHistory(req: AppRequest, db: Database): Response {
-    const { feedId, since, until, routeId, stopId, limit, offset } = parseServiceAlertHistoryQuery(new URL(req.url));
+    const { feedId, since, until, routeId, stopId, limit, offset } = parseServiceAlertHistoryQuery(
+        new URL(req.url),
+    );
 
     const conditions: string[] = [];
     const params: (string | number)[] = [];
 
-    if (feedId)  { conditions.push('sa.feed_id = ?');             params.push(feedId); }
-    if (since)   { conditions.push('sa.observed_at >= ?');        params.push(since); }
-    if (until)   { conditions.push('sa.observed_at <= ?');        params.push(until); }
+    if (feedId) {
+        conditions.push('sa.feed_id = ?');
+        params.push(feedId);
+    }
+    if (since) {
+        conditions.push('sa.observed_at >= ?');
+        params.push(since);
+    }
+    if (until) {
+        conditions.push('sa.observed_at <= ?');
+        params.push(until);
+    }
     if (routeId) {
-        conditions.push('EXISTS (SELECT 1 FROM rt.service_alert_entities WHERE service_alert_id = sa.id AND route_id = ?)');
+        conditions.push(
+            'EXISTS (SELECT 1 FROM rt.service_alert_entities WHERE service_alert_id = sa.id AND route_id = ?)',
+        );
         params.push(routeId);
     }
     if (stopId) {
-        conditions.push('EXISTS (SELECT 1 FROM rt.service_alert_entities WHERE service_alert_id = sa.id AND stop_id = ?)');
+        conditions.push(
+            'EXISTS (SELECT 1 FROM rt.service_alert_entities WHERE service_alert_id = sa.id AND stop_id = ?)',
+        );
         params.push(stopId);
     }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const data = (db.query(`
+    const data = (
+        db
+            .query(
+                `
         SELECT
             sa.id, sa.alert_id, sa.feed_id, sa.cause, sa.effect,
             sa.active_start, sa.active_end,
@@ -106,11 +124,18 @@ export function listServiceAlertsHistory(req: AppRequest, db: Database): Respons
         ${where}
         GROUP BY sa.id
         ORDER BY sa.observed_at DESC LIMIT ? OFFSET ?
-    `).all(...params, limit, offset) as RawAlertRow[]).map(parseAlert);
+    `,
+            )
+            .all(...params, limit, offset) as RawAlertRow[]
+    ).map(parseAlert);
 
-    const { total } = db.query(`
+    const { total } = db
+        .query(
+            `
         SELECT COUNT(*) AS total FROM rt.service_alerts sa ${where}
-    `).get(...params) as { total: number };
+    `,
+        )
+        .get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
 }

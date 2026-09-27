@@ -8,7 +8,13 @@ export function applyRtSchema(db: Database): void {
     const { user_version } = db.query('PRAGMA user_version').get() as { user_version: number };
     if (user_version > 0 && user_version < RT_SCHEMA_VERSION) {
         // RT data is ephemeral — drop all tables and recreate on schema change
-        for (const table of ['service_alert_entities', 'service_alerts', 'trip_delays', 'vehicle_positions', 'vehicles']) {
+        for (const table of [
+            'service_alert_entities',
+            'service_alerts',
+            'trip_delays',
+            'vehicle_positions',
+            'vehicles',
+        ]) {
             db.run(`DROP TABLE IF EXISTS ${table}`);
         }
     }

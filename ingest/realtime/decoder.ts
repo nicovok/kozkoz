@@ -19,9 +19,7 @@ export async function fetchAndDecode(url: string, auth?: string): Promise<Decode
     const feed = transit_realtime.FeedMessage.decode(new Uint8Array(await res.arrayBuffer()));
 
     const rawTs = Number(feed.header.timestamp);
-    const observedAt = rawTs > 0
-        ? new Date(rawTs * 1000).toISOString()
-        : new Date().toISOString();
+    const observedAt = rawTs > 0 ? new Date(rawTs * 1000).toISOString() : new Date().toISOString();
 
     return { feed, observedAt };
 }

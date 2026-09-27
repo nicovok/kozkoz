@@ -14,7 +14,9 @@ export abstract class FeedSourceBase implements FeedSource {
 export class LocalFeedSource extends FeedSourceBase {
     readonly isTemporary = false;
 
-    constructor(private readonly path: string) { super(); }
+    constructor(private readonly path: string) {
+        super();
+    }
 
     async fetch(_feedId: string, _tempDir: string): Promise<string> {
         const file = Bun.file(this.path);
@@ -33,7 +35,9 @@ export class RemoteFeedSource extends FeedSourceBase {
     constructor(
         private readonly url: string,
         private readonly auth?: string,
-    ) { super(); }
+    ) {
+        super();
+    }
 
     async fetch(feedId: string, tempDir: string): Promise<string> {
         const destPath = join(tempDir, `${feedId}.zip`);
@@ -55,4 +59,3 @@ export class RemoteFeedSource extends FeedSourceBase {
         return destPath;
     }
 }
-

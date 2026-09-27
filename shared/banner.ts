@@ -15,17 +15,23 @@ const LINES = [
 
 function colorize(line: string): string {
     const chars = [...line]; // split by Unicode code points, not bytes
-    const last  = chars.length - 1;
-    let out      = '';
+    const last = chars.length - 1;
+    let out = '';
     let lastCode = -1;
 
     for (let i = 0; i <= last; i++) {
         const ch = chars[i]!;
-        if (ch === ' ') { out += ch; continue; }
+        if (ch === ' ') {
+            out += ch;
+            continue;
+        }
 
-        const idx  = Math.round((i / Math.max(last, 1)) * (GRADIENT.length - 1));
+        const idx = Math.round((i / Math.max(last, 1)) * (GRADIENT.length - 1));
         const code = GRADIENT[idx]!;
-        if (code !== lastCode) { out += `\x1b[38;5;${code}m`; lastCode = code; }
+        if (code !== lastCode) {
+            out += `\x1b[38;5;${code}m`;
+            lastCode = code;
+        }
         out += ch;
     }
 

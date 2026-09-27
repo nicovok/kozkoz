@@ -37,28 +37,40 @@ async function getGtfsHealth(): Promise<GtfsHealth> {
 
 async function getRtHealth(): Promise<RtHealth> {
     let size_bytes: number | null = null;
-    try { size_bytes = (await stat(getRtDbPath())).size; } catch { /* not yet created */ }
+    try {
+        size_bytes = (await stat(getRtDbPath())).size;
+    } catch {
+        /* not yet created */
+    }
 
     try {
         const db = getRtDb();
 
-        const vpRows = db.query(`
+        const vpRows = db
+            .query(
+                `
             SELECT feed_id, MAX(observed_at) AS last_poll
             FROM vehicle_positions GROUP BY feed_id
-        `).all() as { feed_id: string; last_poll: string }[];
+        `,
+            )
+            .all() as { feed_id: string; last_poll: string }[];
 
-        const tdRows = db.query(`
+        const tdRows = db
+            .query(
+                `
             SELECT feed_id, MAX(observed_at) AS last_poll
             FROM trip_delays GROUP BY feed_id
-        `).all() as { feed_id: string; last_poll: string }[];
+        `,
+            )
+            .all() as { feed_id: string; last_poll: string }[];
 
-        const vpMap = new Map(vpRows.map(r => [r.feed_id, r.last_poll]));
-        const tdMap = new Map(tdRows.map(r => [r.feed_id, r.last_poll]));
+        const vpMap = new Map(vpRows.map((r) => [r.feed_id, r.last_poll]));
+        const tdMap = new Map(tdRows.map((r) => [r.feed_id, r.last_poll]));
 
         const feedIds = new Set([...vpMap.keys(), ...tdMap.keys()]);
-        const feeds: RtFeedHealth[] = [...feedIds].map(feed_id => ({
+        const feeds: RtFeedHealth[] = [...feedIds].map((feed_id) => ({
             feed_id,
-            last_vehicle_poll:     vpMap.get(feed_id) ?? null,
+            last_vehicle_poll: vpMap.get(feed_id) ?? null,
             last_trip_update_poll: tdMap.get(feed_id) ?? null,
         }));
 
