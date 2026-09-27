@@ -46,10 +46,20 @@ function addSecs(t: unknown, d: unknown): string | null {
     if (typeof t !== 'string' || typeof d !== 'number') return null;
     const [h, m, s] = t.split(':').map(Number);
     const total = (h * 3600 + m * 60 + (s ?? 0)) + d;
-    const hh = Math.floor(total / 3600) % 24;
+    const hh = Math.floor(total / 3600);
     const mm = Math.floor((total % 3600) / 60);
     const ss = total % 60;
     return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+
+function resolveCurrentStop(db: Database, tripId: string, stopSeq: number): Record<string, unknown> | null {
+    const row = db.query(TRIP_STOP_AT_SEQUENCE).get(tripId, stopSeq) as StopRow | null;
+    if (!row) return null;
+    return {
+        ...row,
+        rt_arrival_time:   addSecs(row.arrival_time,   row.arrival_delay),
+        rt_departure_time: addSecs(row.departure_time, row.departure_delay),
+    };
 }
 
 function getRtData(db: Database, tripId: string): {
@@ -64,18 +74,7 @@ function getRtData(db: Database, tripId: string): {
 
     const vehicle = vehicleRaw ? addCurrentStatusLabel(vehicleRaw) : null;
     const stopSeq = vehicleRaw?.stop_sequence ?? delay?.stop_sequence ?? null;
-
-    const current_stop = stopSeq != null
-        ? (() => {
-            const row = db.query(TRIP_STOP_AT_SEQUENCE).get(tripId, stopSeq) as StopRow | null;
-            if (!row) return null;
-            return {
-                ...row,
-                rt_arrival_time:   addSecs(row.arrival_time,   row.arrival_delay),
-                rt_departure_time: addSecs(row.departure_time, row.departure_delay),
-            };
-        })()
-        : null;
+    const current_stop = stopSeq != null ? resolveCurrentStop(db, tripId, stopSeq) : null;
 
     return { vehicle, delay, current_stop };
 }
