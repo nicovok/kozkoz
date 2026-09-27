@@ -1,4 +1,4 @@
-import { Logger } from '@core';
+import { Logger } from '@shared';
 import { HttpError } from '../errors';
 import { jsonError } from '../response';
 import type { AppRequest, Handler, RouteHandler } from '../types';

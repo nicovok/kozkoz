@@ -28,13 +28,3 @@ export {
 export { rtPositionsBus } from './events';
 
 export type { FeedStats } from './stats';
-export type {
-    GtfsAgency,
-    GtfsCalendar,
-    GtfsCalendarDate,
-    GtfsRoute,
-    GtfsShape,
-    GtfsStop,
-    GtfsStopTime,
-    GtfsTrip,
-} from './types';

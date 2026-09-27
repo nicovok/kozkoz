@@ -1,4 +1,4 @@
-import { listDbVersions, resolveDbPath } from '@database';
+import { listDbVersions, resolveDbPath } from '@store';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';

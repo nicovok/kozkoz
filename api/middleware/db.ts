@@ -1,5 +1,5 @@
-import { DbNotInitializedError } from '@core';
-import { getDb } from '@database';
+import { DbNotInitializedError } from '@shared';
+import { getDb } from '@store';
 import { ServiceUnavailableError } from '../errors';
 import type { AppRequest, DbHandler, Handler } from '../types';
 

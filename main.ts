@@ -1,6 +1,6 @@
-import { loadConfig, bootstrapConfig, CONFIG_FILE, openLogFile, printBanner, Logger, type FeedConfig } from '@core';
+import { loadConfig, bootstrapConfig, CONFIG_FILE, openLogFile, printBanner, Logger, type FeedConfig } from '@shared';
 import { initCors } from '@api';
-import { initDatabaseConfig, initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@database';
+import { initDatabaseConfig, initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@store';
 import { runPipeline } from '@gtfs';
 import { pollAllRtFeeds } from '@gtfs-rt';
 import { startServer } from '@api';

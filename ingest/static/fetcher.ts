@@ -1,4 +1,4 @@
-import { FeedFetchError, type FeedConfig, type FeedSource } from '@core';
+import { FeedFetchError, type FeedConfig, type FeedSource } from '@shared';
 import { join } from 'node:path';
 
 export abstract class FeedSourceBase implements FeedSource {

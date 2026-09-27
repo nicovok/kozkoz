@@ -1,7 +1,7 @@
 import Database from 'bun:sqlite';
 import { readlink, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { DbVersionNotFoundError } from '@core';
+import { DbVersionNotFoundError } from '@shared';
 import { applyReadPragmas, DB_DIR, DB_NAME, symlinkPath } from '../db';
 import { getSchemaVersion } from './schema';
 import { listTimestampedFiles } from './db';

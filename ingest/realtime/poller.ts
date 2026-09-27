@@ -1,5 +1,5 @@
-import type { Logger, RtFeedConfig } from '@core';
-import { rtPositionsBus } from '@core';
+import type { Logger, RtFeedConfig } from '@shared';
+import { rtPositionsBus } from '@shared';
 import {
     getRtDb,
     insertVehiclePosition,
@@ -9,7 +9,7 @@ import {
     type TripDelayRow,
     type ServiceAlertRow,
     type ServiceAlertEntityRow,
-} from '@database';
+} from '@store';
 import { fetchAndDecode } from './decoder';
 import { processVehiclePositions, processTripUpdates, processServiceAlerts } from './processor';
 

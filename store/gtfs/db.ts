@@ -1,7 +1,7 @@
 import Database from 'bun:sqlite';
 import { mkdir, rename, symlink, unlink } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { DbNotInitializedError, Logger } from '@core';
+import { DbNotInitializedError, Logger } from '@shared';
 import { DB_DIR, DB_NAME, makeTimestamp, applyPragmas, symlinkPath } from '../db';
 import { GTFS_SCHEMA_VERSION, getSchemaVersion } from './schema';
 

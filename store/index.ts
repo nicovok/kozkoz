@@ -6,7 +6,7 @@ export { initGtfsDb, reopenGtfsDb, openShadowDb, swapDb, listTimestampedFiles } 
 export type { DbVersionInfo } from './gtfs/versions';
 export { getDbVersion, listDbVersions, resolveDbPath } from './gtfs/versions';
 
-export { GTFS_SCHEMA_VERSION, getSchemaVersion, applyGtfsSchema, registerFeed, ns, nsOpt } from './gtfs/schema';
+export { GTFS_SCHEMA_VERSION, getSchemaVersion, applyGtfsSchema, registerFeed } from './gtfs/schema';
 
 export { RT_SCHEMA_VERSION } from './rt/schema';
 export { initRtDb, getRtDb } from './rt/db';

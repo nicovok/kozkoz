@@ -1,8 +1,8 @@
 import type Database from 'bun:sqlite';
 import { join } from 'node:path';
-import { ns, nsOpt } from '@database';
-import { FeedLoadError, Logger } from '@core';
-import type { FeedStats } from '@core';
+import { ns, nsOpt } from './ids';
+import { FeedLoadError, Logger } from '@shared';
+import type { FeedStats } from '@shared';
 import { loadFile, type SQLValue } from './insert';
 
 type EntityDefinition = {
