@@ -1,7 +1,6 @@
 import type { ApiConfig, Logger } from '@core';
-import { getCorsHeaders } from './middleware';
+import { getCorsHeaders, addCorsHeaders } from './middleware';
 import { jsonError } from './response';
-import { addCorsHeaders } from './middleware';
 import { routes } from './routes';
 
 export function startServer(api: ApiConfig, logger: Logger): void {
