@@ -7,6 +7,9 @@
     "scripts": {
         "build": "bun build --compile main.ts --outfile kozkoz",
         "dev": "bun run main.ts",
+        "test": "bun test",
+        "test:watch": "bun test --watch",
+        "test:coverage": "bun test --coverage",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
         "format": "prettier --write .",
@@ -24,7 +27,6 @@
         "typescript": "^5"
     },
     "dependencies": {
-        "croner": "^10.0.1",
         "gtfs-realtime-bindings": "^2.2.0"
     }
 }

@@ -102,10 +102,10 @@ function parseRtFeed(raw: Record<string, unknown>, index: number): RtFeedConfig 
     return result;
 }
 
-export async function loadConfig(): Promise<AppConfig> {
-    const file = Bun.file(CONFIG_FILE);
+export async function loadConfig(configFile = CONFIG_FILE): Promise<AppConfig> {
+    const file = Bun.file(configFile);
     if (!(await file.exists())) {
-        throw new ConfigError(`Config file not found: ${CONFIG_FILE}`);
+        throw new ConfigError(`Config file not found: ${configFile}`);
     }
 
     const text = await file.text();
@@ -113,7 +113,7 @@ export async function loadConfig(): Promise<AppConfig> {
 
     const rawFeeds = raw['feeds'];
     if (!Array.isArray(rawFeeds) || rawFeeds.length === 0) {
-        throw new ConfigError(`No feeds defined in ${CONFIG_FILE}`);
+        throw new ConfigError(`No feeds defined in ${configFile}`);
     }
     const feeds = rawFeeds.map((f, i) => parseFeed(f as Record<string, unknown>, i));
 

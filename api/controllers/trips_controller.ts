@@ -17,7 +17,7 @@ export function listTrips(req: AppRequest, db: Database): Response {
     const params: (string | number)[] = [];
 
     if (feedId)  { conditions.push('feed_id = ?');   params.push(feedId); }
-    if (routeId) { conditions.push('route_id = ?');  params.push(routeId); }
+    if (routeId) { conditions.push('t.route_id = ?');  params.push(routeId); }
     if (date && dateIso) {
         conditions.push(`service_id IN (${ACTIVE_SERVICES_SUBQUERY})`);
         params.push(date, date, dateIso, date, date);
@@ -31,7 +31,7 @@ export function listTrips(req: AppRequest, db: Database): Response {
         LEFT JOIN routes r ON r.route_id = t.route_id
         ${where} ORDER BY t.trip_id LIMIT ? OFFSET ?
     `).all(...params, limit, offset) as { route_type?: number | null }[];
-    const { total } = db.query(`SELECT COUNT(*) as total FROM trips ${where}`)
+    const { total } = db.query(`SELECT COUNT(*) as total FROM trips t ${where}`)
         .get(...params) as { total: number };
 
     return json({ data: data.map(addRouteTypeLabel), total, limit, offset });
