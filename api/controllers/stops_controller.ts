@@ -2,10 +2,27 @@ import type Database from 'bun:sqlite';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { stopTimesWithRt, stopTimesCount } from './queries';
-import { parseListQuery, parsePagination } from '../validators';
+import { stopTimesWithRt, stopTimesCount, DEPARTURES_FROM_STOP, nearbyStops } from './queries';
+import { parseListQuery, parsePagination, parseDeparturesQuery, parseNearbyQuery } from '../validators';
+import { addRouteTypeLabel } from './enums';
 
 const STOP_STOP_TIMES_WITH_RT = stopTimesWithRt('stop_id', 'arrival_time');
+
+// GET /api/stops/nearby — query: lat, lng, radius_m?, feed_id?, limit?
+export function getNearbyStops(req: AppRequest, db: Database): Response {
+    const { lat, lng, radiusM, deltaLat, deltaLng, feedId, limit } = parseNearbyQuery(new URL(req.url));
+
+    const params: (number | string)[] = [
+        lat, lat, lat, lng, lng,           // haversine args
+        lat - deltaLat, lat + deltaLat,    // bbox lat range
+        lng - deltaLng, lng + deltaLng,    // bbox lng range
+    ];
+    if (feedId) params.push(feedId);
+    params.push(radiusM, limit);
+
+    const data = db.query(nearbyStops(feedId !== null)).all(...params);
+    return json({ data, lat, lng, radius_m: radiusM, limit });
+}
 
 // GET /api/stops — query: feed_id?, q?, limit?, offset?
 export function listStops(req: AppRequest, db: Database): Response {
@@ -35,6 +52,23 @@ export function getStop(req: AppRequest, db: Database): Response {
     if (!row) throw new NotFoundError(`Stop not found: ${id}`);
 
     return json(row);
+}
+
+// GET /api/stops/:id/departures — params: id (stop_id), query: date?, time?, limit?
+export function getStopDepartures(req: AppRequest, db: Database): Response {
+    const id = req.params['id']!;
+    const stop = db.query('SELECT stop_id FROM stops WHERE stop_id = ?').get(id);
+
+    if (!stop) throw new NotFoundError(`Stop not found: ${id}`);
+
+    const { date, dateIso, time, limit } = parseDeparturesQuery(new URL(req.url));
+
+    const rows = db.query(DEPARTURES_FROM_STOP)
+        .all(date, date, dateIso, date, date, id, time, limit) as Record<string, unknown>[];
+
+    const data = rows.map(row => addRouteTypeLabel(row as { route_type?: number | null }));
+
+    return json({ data, date, time, limit });
 }
 
 // GET /api/stops/:id/stop_times — params: id (stop_id), query: limit?, offset?

@@ -32,6 +32,8 @@ export const routes = {
 
     // --- Stops ---
     '/api/stops':                       { GET: pipe(stopsController.listStops,            withDb, withErrors) },
+    '/api/stops/nearby':                { GET: pipe(stopsController.getNearbyStops,       withDb, withErrors) },
+    '/api/stops/:id/departures':        { GET: pipe(stopsController.getStopDepartures,    withDb, withErrors) },
     '/api/stops/:id/stop_times':        { GET: pipe(stopsController.getStopStopTimes,     withDb, withErrors) },
     '/api/stops/:id':                   { GET: pipe(stopsController.getStop,              withDb, withErrors) },
 
