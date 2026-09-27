@@ -2,7 +2,7 @@ import type Database from 'bun:sqlite';
 import { json } from '../response';
 import type { AppRequest } from '../types';
 import { parseServiceAlertHistoryQuery } from '../validators';
-import { addAlertLabels } from './enums';
+import { addAlertLabels } from '../enums';
 
 type RawAlertRow = {
     informed_entities: string | null;

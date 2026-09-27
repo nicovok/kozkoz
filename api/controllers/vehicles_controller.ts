@@ -10,7 +10,7 @@ import {
     parseBboxQuery,
     type BboxQuery,
 } from '../validators';
-import { addCurrentStatusLabel, addRouteTypeLabel } from './enums';
+import { addCurrentStatusLabel, addRouteTypeLabel } from '../enums';
 import { getCorsHeaders } from '../middleware';
 
 type VehicleRow = { current_status?: number | null; route_type?: number | null; [key: string]: unknown };

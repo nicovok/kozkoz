@@ -4,7 +4,7 @@ import { json } from '../response';
 import type { AppRequest } from '../types';
 import { stopTimesWithRt, stopTimesCount, departuresFromStop, nearbyStops } from '../queries';
 import { parseListQuery, parsePagination, parseDeparturesQuery, parseNearbyQuery, parseBboxQuery } from '../validators';
-import { addRouteTypeLabel, addLocationTypeLabel } from './enums';
+import { addRouteTypeLabel, addLocationTypeLabel } from '../enums';
 
 const STOP_STOP_TIMES_WITH_RT = stopTimesWithRt('stop_id', 'arrival_time');
 

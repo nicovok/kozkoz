@@ -3,7 +3,7 @@ import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
 import { parseListQuery, parseTripListQuery } from '../validators';
-import { addRouteTypeLabel } from './enums';
+import { addRouteTypeLabel } from '../enums';
 import { ACTIVE_SERVICES_SUBQUERY } from '../queries';
 
 // GET /api/routes — query: feed_id?, q?, limit?, offset?

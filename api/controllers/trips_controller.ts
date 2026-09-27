@@ -5,7 +5,7 @@ import type { AppRequest } from '../types';
 import { stopTimesWithRt, stopTimesCount, ACTIVE_SERVICES_SUBQUERY,
          TRIP_LATEST_VEHICLE, TRIP_LATEST_DELAY, TRIP_STOP_AT_SEQUENCE } from '../queries';
 import { parseTripListQuery, parsePagination } from '../validators';
-import { addCurrentStatusLabel, addRouteTypeLabel } from './enums';
+import { addCurrentStatusLabel, addRouteTypeLabel } from '../enums';
 
 const TRIP_STOP_TIMES_WITH_RT = stopTimesWithRt('trip_id', 'stop_sequence');
 
