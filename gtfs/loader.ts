@@ -1,6 +1,6 @@
 import type Database from 'bun:sqlite';
 import { join } from 'node:path';
-import { ns, nsOpt } from '@database';
+import { ns, nsOpt } from './ids';
 import { FeedLoadError, Logger } from '@core';
 import type { FeedStats } from '@core';
 import { loadFile, type SQLValue } from './insert';

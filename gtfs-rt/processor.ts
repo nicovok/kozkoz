@@ -1,6 +1,6 @@
 import { transit_realtime } from 'gtfs-realtime-bindings';
 import type { VehiclePositionRow, TripDelayRow, ServiceAlertRow, ServiceAlertEntityRow } from '@database';
-import { ns, nsOpt } from '@database';
+import { ns, nsOpt } from '@gtfs';
 
 export function processVehiclePositions(
     feedId: string,
