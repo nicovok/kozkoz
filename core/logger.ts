@@ -41,8 +41,6 @@ const CONSOLE_FN: Record<Level, (...args: unknown[]) => void> = {
     error: console.error.bind(console),
 };
 
-export function initLogger(): void {}
-
 export function openLogFile(filePath: string): void {
     _fd = openSync(filePath, 'a');
 }

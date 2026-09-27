@@ -1,4 +1,4 @@
-import { loadConfig, bootstrapConfig, CONFIG_FILE, initLogger, openLogFile, printBanner, Logger, type FeedConfig } from '@core';
+import { loadConfig, bootstrapConfig, CONFIG_FILE, openLogFile, printBanner, Logger, type FeedConfig } from '@core';
 import { initCors } from '@api';
 import { initDatabaseConfig, initGtfsDb, reopenGtfsDb, initRtDb, initBridge, refreshBridge } from '@database';
 import { runPipeline } from '@gtfs';
@@ -31,7 +31,6 @@ async function afterPipelineSwap(schedule: string, log: Logger): Promise<void> {
 
 async function runAsService(): Promise<void> {
     printBanner();
-    initLogger();
     const log = new Logger('main');
 
     if (await bootstrapConfig()) {
@@ -74,7 +73,6 @@ async function runAsService(): Promise<void> {
 }
 
 async function runAsPipeline(): Promise<void> {
-    initLogger();
     const log = new Logger('pipeline');
     const feeds = JSON.parse(Bun.env.PIPELINE_FEEDS ?? '[]') as FeedConfig[];
     if (!Array.isArray(feeds)) throw new Error('PIPELINE_FEEDS must be a JSON array');

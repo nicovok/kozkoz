@@ -12,7 +12,7 @@ export type {
 export { loadConfig, CONFIG_FILE } from './config';
 export { bootstrapConfig } from './bootstrap';
 
-export { Logger, initLogger, openLogFile } from './logger';
+export { Logger, openLogFile } from './logger';
 export { printBanner } from './banner';
 
 export {

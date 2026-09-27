@@ -30,25 +30,33 @@ function parseAlert(row: RawAlertRow) {
     });
 }
 
+const INFORMED_ENTITIES_AGGREGATE = `
+    COALESCE(
+        json_group_array(json_object(
+            'route_id',         sae.route_id,
+            'route_type',       sae.route_type,
+            'trip_id',          sae.trip_id,
+            'stop_id',          sae.stop_id,
+            'route_short_name', r.route_short_name,
+            'route_long_name',  r.route_long_name
+        )) FILTER (WHERE sae.id IS NOT NULL),
+        '[]'
+    ) AS informed_entities
+`;
+
+const ALERT_JOINS = `
+    LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
+    LEFT JOIN routes r ON r.route_id = sae.route_id
+`;
+
 const ACTIVE_SERVICE_ALERTS = `
     SELECT
         sa.id, sa.alert_id, sa.feed_id, sa.cause, sa.effect,
         sa.active_start, sa.active_end,
         sa.header_text, sa.description_text, sa.url, sa.observed_at,
-        COALESCE(
-            json_group_array(json_object(
-                'route_id',         sae.route_id,
-                'route_type',       sae.route_type,
-                'trip_id',          sae.trip_id,
-                'stop_id',          sae.stop_id,
-                'route_short_name', r.route_short_name,
-                'route_long_name',  r.route_long_name
-            )) FILTER (WHERE sae.id IS NOT NULL),
-            '[]'
-        ) AS informed_entities
+        ${INFORMED_ENTITIES_AGGREGATE}
     FROM rt.service_alerts sa
-    LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
-    LEFT JOIN routes r ON r.route_id = sae.route_id
+    ${ALERT_JOINS}
     WHERE (sa.active_end IS NULL OR sa.active_end > datetime('now'))
       AND sa.id IN (
           SELECT MAX(id) FROM rt.service_alerts
@@ -92,20 +100,9 @@ export function listServiceAlertsHistory(req: AppRequest, db: Database): Respons
             sa.id, sa.alert_id, sa.feed_id, sa.cause, sa.effect,
             sa.active_start, sa.active_end,
             sa.header_text, sa.description_text, sa.url, sa.observed_at,
-            COALESCE(
-                json_group_array(json_object(
-                    'route_id',         sae.route_id,
-                    'route_type',       sae.route_type,
-                    'trip_id',          sae.trip_id,
-                    'stop_id',          sae.stop_id,
-                    'route_short_name', r.route_short_name,
-                    'route_long_name',  r.route_long_name
-                )) FILTER (WHERE sae.id IS NOT NULL),
-                '[]'
-            ) AS informed_entities
+            ${INFORMED_ENTITIES_AGGREGATE}
         FROM rt.service_alerts sa ${where}
-        LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
-        LEFT JOIN routes r ON r.route_id = sae.route_id
+        ${ALERT_JOINS}
         GROUP BY sa.id
         ORDER BY sa.observed_at DESC LIMIT ? OFFSET ?
     `).all(...params, limit, offset) as RawAlertRow[]).map(parseAlert);
