@@ -5,7 +5,7 @@ import type { AppRequest } from '../types';
 import { stopTimesWithRt, stopTimesCount, ACTIVE_SERVICES_SUBQUERY,
          TRIP_LATEST_VEHICLE, TRIP_LATEST_DELAY, TRIP_STOP_AT_SEQUENCE } from './queries';
 import { parseTripListQuery, parsePagination } from '../validators';
-import { addCurrentStatusLabel } from './enums';
+import { addCurrentStatusLabel, addRouteTypeLabel } from './enums';
 
 const TRIP_STOP_TIMES_WITH_RT = stopTimesWithRt('trip_id', 'stop_sequence');
 
@@ -25,12 +25,16 @@ export function listTrips(req: AppRequest, db: Database): Response {
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const data = db.query(`SELECT * FROM trips ${where} ORDER BY trip_id LIMIT ? OFFSET ?`)
-        .all(...params, limit, offset);
+    const data = db.query(`
+        SELECT t.*, r.route_short_name, r.route_long_name, r.route_type, r.route_color
+        FROM trips t
+        LEFT JOIN routes r ON r.route_id = t.route_id
+        ${where} ORDER BY t.trip_id LIMIT ? OFFSET ?
+    `).all(...params, limit, offset) as { route_type?: number | null }[];
     const { total } = db.query(`SELECT COUNT(*) as total FROM trips ${where}`)
         .get(...params) as { total: number };
 
-    return json({ data, total, limit, offset });
+    return json({ data: data.map(addRouteTypeLabel), total, limit, offset });
 }
 
 type StopRow = Record<string, unknown> & {
@@ -79,11 +83,16 @@ function getRtData(db: Database, tripId: string): {
 // GET /api/trips/:id — params: id (trip_id)
 export function getTrip(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
-    const row = db.query('SELECT * FROM trips WHERE trip_id = ?').get(id);
+    const row = db.query(`
+        SELECT t.*, r.route_short_name, r.route_long_name, r.route_type, r.route_color
+        FROM trips t
+        LEFT JOIN routes r ON r.route_id = t.route_id
+        WHERE t.trip_id = ?
+    `).get(id) as { route_type?: number | null } | null;
 
     if (!row) throw new NotFoundError(`Trip not found: ${id}`);
 
-    return json({ ...row as object, rt: getRtData(db, id) });
+    return json({ ...addRouteTypeLabel(row), rt: getRtData(db, id) });
 }
 
 // GET /api/trips/:id/stop_times — params: id (trip_id), query: limit?, offset?

@@ -48,8 +48,12 @@ export function getRouteTrips(req: AppRequest, db: Database): Response {
     }
 
     const where = `WHERE ${conditions.join(' AND ')}`;
-    const data = db.query(`SELECT * FROM trips ${where} ORDER BY trip_id LIMIT ? OFFSET ?`)
-        .all(...params, limit, offset);
+    const data = db.query(`
+        SELECT t.*, r.route_short_name, r.route_long_name, r.route_type, r.route_color
+        FROM trips t
+        LEFT JOIN routes r ON r.route_id = t.route_id
+        ${where} ORDER BY t.trip_id LIMIT ? OFFSET ?
+    `).all(...params, limit, offset);
     const { total } = db.query(`SELECT COUNT(*) as total FROM trips ${where}`)
         .get(...params) as { total: number };
 

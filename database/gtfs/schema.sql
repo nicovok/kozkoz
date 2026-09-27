@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS stop_times (
 );
 CREATE INDEX IF NOT EXISTS idx_stop_times_stop ON stop_times(stop_id);
 CREATE INDEX IF NOT EXISTS idx_stop_times_trip ON stop_times(trip_id);
+CREATE INDEX IF NOT EXISTS idx_stop_times_stop_dep ON stop_times(stop_id, departure_time);
 
 CREATE TABLE IF NOT EXISTS calendar (
     service_id TEXT PRIMARY KEY,
