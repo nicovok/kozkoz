@@ -2,7 +2,7 @@ import type Database from 'bun:sqlite';
 import schemaSql from './schema.sql' with { type: 'text' };
 
 // Increment when the schema changes in a backwards-incompatible way.
-export const RT_SCHEMA_VERSION = 2;
+export const RT_SCHEMA_VERSION = 3;
 
 export function applyRtSchema(db: Database): void {
     const { user_version } = db.query('PRAGMA user_version').get() as { user_version: number };

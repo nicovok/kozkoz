@@ -5,7 +5,6 @@ import { json } from '../response';
 import type { AppRequest } from '../types';
 import {
     parseListQuery,
-    parseVehicleDetailQuery,
     parseVehiclePositionsQuery,
     parseVehicleStreamQuery,
     parseBboxQuery,
@@ -30,10 +29,10 @@ const VEHICLES_WITH_LAST_POSITION = `
     FROM rt.vehicles v
     JOIN rt.vehicle_positions vp ON vp.id = (
         SELECT id FROM rt.vehicle_positions
-        WHERE vehicle_id = v.vehicle_id AND feed_id = v.feed_id
+        WHERE vehicle_id = v.vehicle_id
         ORDER BY observed_at DESC LIMIT 1
     )
-    LEFT JOIN routes r ON r.route_id = v.feed_id || ':' || vp.route_id
+    LEFT JOIN routes r ON r.route_id = vp.route_id
 `;
 
 function buildVehicleFilters(feedId: string | null, bbox: BboxQuery): {
@@ -76,7 +75,7 @@ export function listVehicles(req: AppRequest, db: Database): Response {
         SELECT COUNT(*) AS total FROM rt.vehicles v
         JOIN rt.vehicle_positions vp ON vp.id = (
             SELECT id FROM rt.vehicle_positions
-            WHERE vehicle_id = v.vehicle_id AND feed_id = v.feed_id
+            WHERE vehicle_id = v.vehicle_id
             ORDER BY observed_at DESC LIMIT 1
         ) ${where}
     `).get(...params) as { total: number };
@@ -84,30 +83,29 @@ export function listVehicles(req: AppRequest, db: Database): Response {
     return json({ data, total, limit, offset });
 }
 
-// GET /api/vehicles/:id — params: id (vehicle_id), query: feed_id (required)
+// GET /api/vehicles/:id — params: id (namespaced vehicle_id, e.g. bkk:vehicle:BKK-123)
 export function getVehicle(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
-    const { feedId } = parseVehicleDetailQuery(new URL(req.url));
 
     const row = db.query(
-        `${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ? AND v.feed_id = ?`
-    ).get(id, feedId) as VehicleRow | null;
+        `${VEHICLES_WITH_LAST_POSITION} WHERE v.vehicle_id = ?`
+    ).get(id) as VehicleRow | null;
 
     if (!row) throw new NotFoundError(`Vehicle not found: ${id}`);
 
     return json(enrichVehicle(row));
 }
 
-// GET /api/vehicles/:id/positions — params: id, query: feed_id (required), since?, until?, limit?, offset?
+// GET /api/vehicles/:id/positions — params: id (namespaced), query: since?, until?, limit?, offset?
 export function getVehiclePositions(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
-    const { feedId, since, until, limit, offset } = parseVehiclePositionsQuery(new URL(req.url));
+    const { since, until, limit, offset } = parseVehiclePositionsQuery(new URL(req.url));
 
-    const vehicle = db.query(`SELECT vehicle_id FROM rt.vehicles WHERE vehicle_id = ? AND feed_id = ?`).get(id, feedId);
+    const vehicle = db.query(`SELECT vehicle_id FROM rt.vehicles WHERE vehicle_id = ?`).get(id);
     if (!vehicle) throw new NotFoundError(`Vehicle not found: ${id}`);
 
-    const conditions = ['vehicle_id = ?', 'feed_id = ?'];
-    const params: (string | number)[] = [id, feedId];
+    const conditions = ['vehicle_id = ?'];
+    const params: (string | number)[] = [id];
 
     if (since) { conditions.push('observed_at >= ?'); params.push(since); }
     if (until) { conditions.push('observed_at <= ?'); params.push(until); }

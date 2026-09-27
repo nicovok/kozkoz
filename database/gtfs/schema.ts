@@ -18,13 +18,13 @@ export function registerFeed(db: Database, feedId: string): void {
         .run(feedId, new Date().toISOString());
 }
 
-// Prefixes an entity ID with the feed ID to avoid collisions when merging multiple feeds.
-// e.g. ns('bkk', 'route_42') → 'bkk:route_42'
-export function ns(feedId: string, id: string): string {
-    return `${feedId}:${id}`;
+// Builds a globally unique, self-describing entity ID: {feedId}:{type}:{originalId}
+// e.g. ns('bkk', 'route', '1928') → 'bkk:route:1928'
+export function ns(feedId: string, type: string, id: string): string {
+    return `${feedId}:${type}:${id}`;
 }
 
-// Same as ns() but returns null for absent optional IDs rather than a namespaced empty string.
-export function nsOpt(feedId: string, id: string | undefined | null): string | null {
-    return id ? ns(feedId, id) : null;
+// Same as ns() but returns null for absent optional IDs.
+export function nsOpt(feedId: string, type: string, id: string | undefined | null): string | null {
+    return id ? ns(feedId, type, id) : null;
 }

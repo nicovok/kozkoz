@@ -48,7 +48,7 @@ const ACTIVE_SERVICE_ALERTS = `
         ) AS informed_entities
     FROM rt.service_alerts sa
     LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
-    LEFT JOIN routes r ON r.route_id = sa.feed_id || ':' || sae.route_id
+    LEFT JOIN routes r ON r.route_id = sae.route_id
     WHERE (sa.active_end IS NULL OR sa.active_end > datetime('now'))
       AND sa.id IN (
           SELECT MAX(id) FROM rt.service_alerts
@@ -105,7 +105,7 @@ export function listServiceAlertsHistory(req: AppRequest, db: Database): Respons
             ) AS informed_entities
         FROM rt.service_alerts sa ${where}
         LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
-        LEFT JOIN routes r ON r.route_id = sa.feed_id || ':' || sae.route_id
+        LEFT JOIN routes r ON r.route_id = sae.route_id
         GROUP BY sa.id
         ORDER BY sa.observed_at DESC LIMIT ? OFFSET ?
     `).all(...params, limit, offset) as RawAlertRow[]).map(parseAlert);
