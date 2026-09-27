@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import Database from 'bun:sqlite';
 import { applyGtfsSchema, registerFeed, getSchemaVersion, GTFS_SCHEMA_VERSION } from '../../store/gtfs/schema';
-
-function tables(db: Database): string[] {
-    return (db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as { name: string }[])
-        .map(r => r.name);
-}
+import { tables } from '../helpers/db';
 
 describe('applyGtfsSchema', () => {
     it('creates all required tables', () => {

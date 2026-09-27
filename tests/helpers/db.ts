@@ -2,6 +2,11 @@ import Database from 'bun:sqlite';
 import { applyGtfsSchema, registerFeed } from '@store';
 import { applyRtSchema } from '../../store/rt/schema';
 
+export function tables(db: Database): string[] {
+    return (db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+        .all() as { name: string }[]).map(r => r.name);
+}
+
 // Applies the RT schema to a DB that already has rt.* attached.
 // We create tables explicitly in the rt namespace because applyRtSchema()
 // targets the main schema of the db it receives.
