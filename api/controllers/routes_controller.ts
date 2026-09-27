@@ -39,11 +39,11 @@ export function getRouteTrips(req: AppRequest, db: Database): Response {
     if (!route) throw new NotFoundError(`Route not found: ${id}`);
 
     const { date, dateIso, limit, offset } = parseTripListQuery(new URL(req.url));
-    const conditions: string[] = ['route_id = ?'];
+    const conditions: string[] = ['t.route_id = ?'];
     const params: (string | number)[] = [id];
 
     if (date && dateIso) {
-        conditions.push(`service_id IN (${ACTIVE_SERVICES_SUBQUERY})`);
+        conditions.push(`t.service_id IN (${ACTIVE_SERVICES_SUBQUERY})`);
         params.push(date, date, dateIso, date, date);
     }
 
@@ -54,7 +54,7 @@ export function getRouteTrips(req: AppRequest, db: Database): Response {
         LEFT JOIN routes r ON r.route_id = t.route_id
         ${where} ORDER BY t.trip_id LIMIT ? OFFSET ?
     `).all(...params, limit, offset);
-    const { total } = db.query(`SELECT COUNT(*) as total FROM trips ${where}`)
+    const { total } = db.query(`SELECT COUNT(*) as total FROM trips t ${where}`)
         .get(...params) as { total: number };
 
     return json({ data, total, limit, offset });

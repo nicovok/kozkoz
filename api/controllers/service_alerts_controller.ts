@@ -101,8 +101,9 @@ export function listServiceAlertsHistory(req: AppRequest, db: Database): Respons
             sa.active_start, sa.active_end,
             sa.header_text, sa.description_text, sa.url, sa.observed_at,
             ${INFORMED_ENTITIES_AGGREGATE}
-        FROM rt.service_alerts sa ${where}
+        FROM rt.service_alerts sa
         ${ALERT_JOINS}
+        ${where}
         GROUP BY sa.id
         ORDER BY sa.observed_at DESC LIMIT ? OFFSET ?
     `).all(...params, limit, offset) as RawAlertRow[]).map(parseAlert);

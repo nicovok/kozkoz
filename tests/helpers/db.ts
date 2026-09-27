@@ -62,7 +62,7 @@ function applyRtSchemaAttached(db: Database): void {
         );
         CREATE TABLE IF NOT EXISTS rt.service_alert_entities (
             id               INTEGER PRIMARY KEY AUTOINCREMENT,
-            service_alert_id INTEGER NOT NULL REFERENCES rt.service_alerts(id),
+            service_alert_id INTEGER NOT NULL,
             feed_id          TEXT NOT NULL,
             route_id         TEXT,
             route_type       INTEGER,
