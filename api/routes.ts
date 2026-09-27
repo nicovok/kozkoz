@@ -39,6 +39,7 @@ export const routes = {
 
     // --- Trips ---
     '/api/trips':                       { GET: pipe(tripsController.listTrips,            withDb, withErrors) },
+    '/api/trips/:id/realtime':          { GET: pipe(tripsController.getTripRealtime,      withDb, withErrors) },
     '/api/trips/:id/stop_times':        { GET: pipe(tripsController.getTripStopTimes,     withDb, withErrors) },
     '/api/trips/:id/shape':             { GET: pipe(tripsController.getTripShape,         withDb, withErrors) },
     '/api/trips/:id':                   { GET: pipe(tripsController.getTrip,              withDb, withErrors) },

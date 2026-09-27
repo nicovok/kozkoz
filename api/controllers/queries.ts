@@ -81,6 +81,42 @@ export const DEPARTURES_FROM_STOP = `
     LIMIT ?
 `;
 
+// Params: trip_id
+export const TRIP_LATEST_VEHICLE = `
+    SELECT vp.vehicle_id, vp.latitude, vp.longitude, vp.bearing, vp.speed,
+           vp.current_status, vp.stop_sequence, vp.stop_id, vp.observed_at,
+           v.license_plate
+    FROM rt.vehicle_positions vp
+    LEFT JOIN rt.vehicles v ON v.vehicle_id = vp.vehicle_id AND v.feed_id = vp.feed_id
+    WHERE vp.trip_id = ?
+    ORDER BY vp.observed_at DESC
+    LIMIT 1
+`;
+
+// Params: trip_id
+export const TRIP_LATEST_DELAY = `
+    SELECT arrival_delay, departure_delay, stop_sequence, stop_id, observed_at
+    FROM rt.trip_delays
+    WHERE trip_id = ?
+    ORDER BY observed_at DESC
+    LIMIT 1
+`;
+
+// Params: trip_id, stop_sequence
+export const TRIP_STOP_AT_SEQUENCE = `
+    SELECT st.stop_sequence, st.stop_id, s.stop_name, s.stop_lat, s.stop_lon,
+           st.arrival_time, st.departure_time,
+           (SELECT arrival_delay FROM rt.trip_delays
+            WHERE trip_id = st.trip_id AND stop_sequence = st.stop_sequence
+            ORDER BY observed_at DESC LIMIT 1) AS arrival_delay,
+           (SELECT departure_delay FROM rt.trip_delays
+            WHERE trip_id = st.trip_id AND stop_sequence = st.stop_sequence
+            ORDER BY observed_at DESC LIMIT 1) AS departure_delay
+    FROM stop_times st
+    JOIN stops s ON s.stop_id = st.stop_id
+    WHERE st.trip_id = ? AND st.stop_sequence = ?
+`;
+
 export function stopTimesWithRt(filterColumn: 'trip_id' | 'stop_id', orderBy: 'stop_sequence' | 'arrival_time'): string {
     return `
     WITH base AS (
