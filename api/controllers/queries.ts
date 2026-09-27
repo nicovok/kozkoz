@@ -46,8 +46,10 @@ export const ACTIVE_SERVICES_SUBQUERY = `
     WHERE date = ? AND exception_type = 1
 `;
 
-// Params: date YYYYMMDD ×4, dateIso YYYY-MM-DD ×1, stop_id, time HH:MM:SS, limit
-export const DEPARTURES_FROM_STOP = `
+// Params: date YYYYMMDD ×4, dateIso YYYY-MM-DD ×1, stop_id, time HH:MM:SS [, route_id], limit
+export function departuresFromStop(withRouteFilter: boolean): string {
+    const routeFilter = withRouteFilter ? 'AND t.route_id = ?' : '';
+    return `
     WITH active_services AS (${ACTIVE_SERVICES_SUBQUERY}),
     base AS (
         SELECT
@@ -68,6 +70,7 @@ export const DEPARTURES_FROM_STOP = `
         WHERE st.stop_id = ?
           AND t.service_id IN (SELECT service_id FROM active_services)
           AND st.departure_time >= ?
+          ${routeFilter}
     )
     SELECT *,
         CASE WHEN arrival_delay IS NOT NULL
@@ -77,9 +80,10 @@ export const DEPARTURES_FROM_STOP = `
              THEN time(departure_time, '+' || departure_delay || ' seconds')
              ELSE NULL END AS rt_departure_time
     FROM base
-    ORDER BY departure_time
+    ORDER BY COALESCE(rt_departure_time, departure_time)
     LIMIT ?
-`;
+    `;
+}
 
 // Params: trip_id
 export const TRIP_LATEST_VEHICLE = `

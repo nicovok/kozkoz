@@ -2,9 +2,9 @@ import type Database from 'bun:sqlite';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { stopTimesWithRt, stopTimesCount, DEPARTURES_FROM_STOP, nearbyStops } from './queries';
+import { stopTimesWithRt, stopTimesCount, departuresFromStop, nearbyStops } from './queries';
 import { parseListQuery, parsePagination, parseDeparturesQuery, parseNearbyQuery } from '../validators';
-import { addRouteTypeLabel } from './enums';
+import { addRouteTypeLabel, addLocationTypeLabel } from './enums';
 
 const STOP_STOP_TIMES_WITH_RT = stopTimesWithRt('stop_id', 'arrival_time');
 
@@ -36,8 +36,9 @@ export function listStops(req: AppRequest, db: Database): Response {
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
-    const data = db.query(`SELECT * FROM stops ${where} ORDER BY stop_id LIMIT ? OFFSET ?`)
-        .all(...params, limit, offset);
+    const data = (db.query(`SELECT * FROM stops ${where} ORDER BY stop_id LIMIT ? OFFSET ?`)
+        .all(...params, limit, offset) as { location_type?: number | null }[])
+        .map(addLocationTypeLabel);
     const { total } = db.query(`SELECT COUNT(*) as total FROM stops ${where}`)
         .get(...params) as { total: number };
 
@@ -47,11 +48,11 @@ export function listStops(req: AppRequest, db: Database): Response {
 // GET /api/stops/:id — params: id (stop_id)
 export function getStop(req: AppRequest, db: Database): Response {
     const id = req.params['id']!;
-    const row = db.query('SELECT * FROM stops WHERE stop_id = ?').get(id);
+    const row = db.query('SELECT * FROM stops WHERE stop_id = ?').get(id) as { location_type?: number | null } | null;
 
     if (!row) throw new NotFoundError(`Stop not found: ${id}`);
 
-    return json(row);
+    return json(addLocationTypeLabel(row));
 }
 
 // GET /api/stops/:id/departures — params: id (stop_id), query: date?, time?, limit?
@@ -61,14 +62,18 @@ export function getStopDepartures(req: AppRequest, db: Database): Response {
 
     if (!stop) throw new NotFoundError(`Stop not found: ${id}`);
 
-    const { date, dateIso, time, limit } = parseDeparturesQuery(new URL(req.url));
+    const { date, dateIso, time, routeId, limit } = parseDeparturesQuery(new URL(req.url));
 
-    const rows = db.query(DEPARTURES_FROM_STOP)
-        .all(date, date, dateIso, date, date, id, time, limit) as Record<string, unknown>[];
+    const params: (string | number)[] = [date, date, dateIso, date, date, id, time];
+    if (routeId) params.push(routeId);
+    params.push(limit);
+
+    const rows = db.query(departuresFromStop(routeId !== null))
+        .all(...params) as Record<string, unknown>[];
 
     const data = rows.map(row => addRouteTypeLabel(row as { route_type?: number | null }));
 
-    return json({ data, date, time, limit });
+    return json({ data, date, time, route_id: routeId, limit });
 }
 
 // GET /api/stops/:id/stop_times — params: id (stop_id), query: limit?, offset?

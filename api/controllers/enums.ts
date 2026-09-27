@@ -46,6 +46,14 @@ const EFFECT_LABELS: Record<number, string> = {
     11: 'ACCESSIBILITY_ISSUE',
 };
 
+const LOCATION_TYPE_LABELS: Record<number, string> = {
+    0: 'Stop',
+    1: 'Station',
+    2: 'EntranceExit',
+    3: 'GenericNode',
+    4: 'BoardingArea',
+};
+
 function label(val: number | null | undefined, map: Record<number, string>): string | null {
     if (val == null) return null;
     return map[val] ?? null;
@@ -61,6 +69,12 @@ export function addRouteTypeLabel<T extends { route_type?: number | null }>(
     row: T,
 ): T & { route_type_label: string | null } {
     return { ...row, route_type_label: label(row.route_type, ROUTE_TYPE_LABELS) };
+}
+
+export function addLocationTypeLabel<T extends { location_type?: number | null }>(
+    row: T,
+): T & { location_type_label: string | null } {
+    return { ...row, location_type_label: label(row.location_type, LOCATION_TYPE_LABELS) };
 }
 
 export function addAlertLabels<T extends { cause?: number | null; effect?: number | null }>(

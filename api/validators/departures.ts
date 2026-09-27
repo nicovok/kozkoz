@@ -2,9 +2,10 @@ import { BadRequestError } from '../errors';
 import { parseIntParam } from './params';
 
 export type DeparturesQuery = {
-    date: string;     // YYYYMMDD — GTFS format
-    dateIso: string;  // YYYY-MM-DD — for SQLite strftime
-    time: string;     // HH:MM:SS
+    date: string;          // YYYYMMDD — GTFS format
+    dateIso: string;       // YYYY-MM-DD — for SQLite strftime
+    time: string;          // HH:MM:SS
+    routeId: string | null;
     limit: number;
 };
 
@@ -33,8 +34,9 @@ export function parseDeparturesQuery(url: URL): DeparturesQuery {
         time = rawTime.length === 5 ? `${rawTime}:00` : rawTime;
     }
 
-    const date = dateIso.replace(/-/g, '');
-    const limit = parseIntParam('limit', url.searchParams.get('limit'), { min: 1, max: 100, default: 10 });
+    const date    = dateIso.replace(/-/g, '');
+    const routeId = url.searchParams.get('route_id') || null;
+    const limit   = parseIntParam('limit', url.searchParams.get('limit'), { min: 1, max: 100, default: 10 });
 
-    return { date, dateIso, time, limit };
+    return { date, dateIso, time, routeId, limit };
 }

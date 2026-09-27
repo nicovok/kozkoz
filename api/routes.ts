@@ -28,6 +28,7 @@ export const routes = {
 
     // --- Routes ---
     '/api/routes':                      { GET: pipe(routesController.listRoutes,          withDb, withErrors) },
+    '/api/routes/:id/trips':            { GET: pipe(routesController.getRouteTrips,       withDb, withErrors) },
     '/api/routes/:id':                  { GET: pipe(routesController.getRoute,            withDb, withErrors) },
 
     // --- Stops ---

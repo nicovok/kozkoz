@@ -2,8 +2,9 @@ import type Database from 'bun:sqlite';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { parseListQuery } from '../validators';
+import { parseListQuery, parseTripListQuery } from '../validators';
 import { addRouteTypeLabel } from './enums';
+import { ACTIVE_SERVICES_SUBQUERY } from './queries';
 
 // GET /api/routes — query: feed_id?, q?, limit?, offset?
 export function listRoutes(req: AppRequest, db: Database): Response {
@@ -25,6 +26,31 @@ export function listRoutes(req: AppRequest, db: Database): Response {
         .map(addRouteTypeLabel);
 
     const { total } = db.query(`SELECT COUNT(*) as total FROM routes ${where}`)
+        .get(...params) as { total: number };
+
+    return json({ data, total, limit, offset });
+}
+
+// GET /api/routes/:id/trips — params: id (route_id), query: date?, limit?, offset?
+export function getRouteTrips(req: AppRequest, db: Database): Response {
+    const id = req.params['id']!;
+    const route = db.query('SELECT route_id FROM routes WHERE route_id = ?').get(id);
+
+    if (!route) throw new NotFoundError(`Route not found: ${id}`);
+
+    const { date, dateIso, limit, offset } = parseTripListQuery(new URL(req.url));
+    const conditions: string[] = ['route_id = ?'];
+    const params: (string | number)[] = [id];
+
+    if (date && dateIso) {
+        conditions.push(`service_id IN (${ACTIVE_SERVICES_SUBQUERY})`);
+        params.push(date, date, dateIso, date, date);
+    }
+
+    const where = `WHERE ${conditions.join(' AND ')}`;
+    const data = db.query(`SELECT * FROM trips ${where} ORDER BY trip_id LIMIT ? OFFSET ?`)
+        .all(...params, limit, offset);
+    const { total } = db.query(`SELECT COUNT(*) as total FROM trips ${where}`)
         .get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
