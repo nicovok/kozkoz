@@ -1,5 +1,4 @@
 const RESET = '\x1b[0m';
-const DIM   = '\x1b[2m';
 
 // Blue → cyan → green gradient using ANSI 256-color codes
 const GRADIENT = [33, 39, 45, 51, 87, 86, 85, 84, 83, 82, 46];

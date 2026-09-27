@@ -2,7 +2,7 @@ import { readlink, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { symlinkPath, rtDbPath, DB_NAME, getRtDb } from '@store';
+import { getSymlinkPath, getRtDbPath, getDbName, getRtDb } from '@store';
 
 type GtfsHealth = {
     status: 'ok' | 'unavailable';
@@ -23,12 +23,12 @@ type RtHealth = {
 
 async function getGtfsHealth(): Promise<GtfsHealth> {
     try {
-        const target = await readlink(symlinkPath);
+        const target = await readlink(getSymlinkPath());
         const filename = basename(target);
-        const prefix = `${DB_NAME}.`;
+        const prefix = `${getDbName()}.`;
         const ts = filename.slice(prefix.length, -'.db'.length);
         const last_build = ts.replace(/T(\d{2})-(\d{2})-(\d{2})Z$/, 'T$1:$2:$3Z');
-        const fileStat = await stat(symlinkPath);
+        const fileStat = await stat(getSymlinkPath());
         return { status: 'ok', last_build, size_bytes: fileStat.size };
     } catch {
         return { status: 'unavailable', last_build: null, size_bytes: null };
@@ -37,7 +37,7 @@ async function getGtfsHealth(): Promise<GtfsHealth> {
 
 async function getRtHealth(): Promise<RtHealth> {
     let size_bytes: number | null = null;
-    try { size_bytes = (await stat(rtDbPath)).size; } catch { /* not yet created */ }
+    try { size_bytes = (await stat(getRtDbPath())).size; } catch { /* not yet created */ }
 
     try {
         const db = getRtDb();

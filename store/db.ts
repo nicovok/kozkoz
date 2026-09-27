@@ -1,17 +1,29 @@
 import type Database from 'bun:sqlite';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { DbNotInitializedError } from '@shared';
 
-export let DB_DIR      = resolve('./data');
-export let DB_NAME     = 'kozkoz';
-export let symlinkPath = join(DB_DIR, `${DB_NAME}.db`);
-export let rtDbPath    = join(DB_DIR, `${DB_NAME}-rt.db`);
+type DbConfig = {
+    dir:         string;
+    name:        string;
+    symlinkPath: string;
+    rtDbPath:    string;
+};
+
+let _cfg: DbConfig | null = null;
 
 export function initDatabaseConfig(dir: string, name: string): void {
-    DB_DIR      = dir;
-    DB_NAME     = name;
-    symlinkPath = join(dir, `${name}.db`);
-    rtDbPath    = join(dir, `${name}-rt.db`);
+    _cfg = { dir, name, symlinkPath: join(dir, `${name}.db`), rtDbPath: join(dir, `${name}-rt.db`) };
 }
+
+function getCfg(): DbConfig {
+    if (!_cfg) throw new DbNotInitializedError('DB config not initialized -- call initDatabaseConfig() first');
+    return _cfg;
+}
+
+export function getDbDir():      string { return getCfg().dir; }
+export function getDbName():     string { return getCfg().name; }
+export function getSymlinkPath(): string { return getCfg().symlinkPath; }
+export function getRtDbPath():   string { return getCfg().rtDbPath; }
 
 // Returns a filesystem-safe timestamp: ISO-8601 with colons replaced, e.g. 2026-09-17T10-30-00Z
 export function makeTimestamp(): string {

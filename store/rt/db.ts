@@ -2,7 +2,7 @@ import Database from 'bun:sqlite';
 import type { Statement } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
 import { DbNotInitializedError, Logger } from '@shared';
-import { DB_DIR, applyPragmas, rtDbPath } from '../db';
+import { getDbDir, applyPragmas, getRtDbPath } from '../db';
 import { applyRtSchema } from './schema';
 
 const log = new Logger('db');
@@ -58,12 +58,12 @@ function getStmts(db: Database): RtStmts {
 }
 
 export async function initRtDb(): Promise<void> {
-    await mkdir(DB_DIR, { recursive: true });
-    _rtDb = new Database(rtDbPath, { create: true, readwrite: true });
+    await mkdir(getDbDir(), { recursive: true });
+    _rtDb = new Database(getRtDbPath(), { create: true, readwrite: true });
     _stmts = null; // reset so getStmts() re-prepares against the new connection
     applyPragmas(_rtDb);
     applyRtSchema(_rtDb);
-    log.log(`RT DB ready: ${rtDbPath}`);
+    log.log(`RT DB ready: ${getRtDbPath()}`);
 }
 
 export function getRtDb(): Database {
