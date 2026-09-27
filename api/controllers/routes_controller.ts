@@ -5,11 +5,20 @@ import type { AppRequest } from '../types';
 import { parseListQuery } from '../validators';
 import { addRouteTypeLabel } from './enums';
 
-// GET /api/routes — query: feed_id?, limit?, offset?
+// GET /api/routes — query: feed_id?, q?, limit?, offset?
 export function listRoutes(req: AppRequest, db: Database): Response {
-    const { feedId, limit, offset } = parseListQuery(new URL(req.url));
-    const where  = feedId ? 'WHERE feed_id = ?' : '';
-    const params = feedId ? [feedId] : [];
+    const { feedId, q, limit, offset } = parseListQuery(new URL(req.url));
+
+    const conditions: string[] = [];
+    const params: (string | number)[] = [];
+
+    if (feedId) { conditions.push('feed_id = ?'); params.push(feedId); }
+    if (q) {
+        conditions.push('(LOWER(route_short_name) LIKE LOWER(?) OR LOWER(route_long_name) LIKE LOWER(?))');
+        params.push(`%${q}%`, `%${q}%`);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const data = (db.query(`SELECT * FROM routes ${where} ORDER BY route_id LIMIT ? OFFSET ?`)
         .all(...params, limit, offset) as { route_type?: number | null }[])
