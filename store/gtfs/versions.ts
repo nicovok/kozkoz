@@ -2,7 +2,7 @@ import Database from 'bun:sqlite';
 import { readlink, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { DbVersionNotFoundError } from '@shared';
-import { applyReadPragmas, DB_DIR, DB_NAME, symlinkPath } from '../db';
+import { applyReadPragmas, getDbDir, getDbName, getSymlinkPath } from '../db';
 import { getSchemaVersion } from './schema';
 import { listTimestampedFiles } from './db';
 
@@ -17,7 +17,7 @@ export type DbVersionInfo = {
 const _versionCache = new Map<string, Database>();
 
 async function findNearestFloor(timestamp: string): Promise<string | null> {
-    const prefix = `${DB_NAME}.`;
+    const prefix = `${getDbName()}.`;
     const suffix = '.db';
     const files = await listTimestampedFiles(); // newest-first
     for (const filename of files) {
@@ -39,7 +39,7 @@ export async function getDbVersion(timestamp: string): Promise<Database> {
     const cached = _versionCache.get(timestamp);
     if (cached) return cached;
 
-    const dbPath = join(DB_DIR, `${DB_NAME}.${timestamp}.db`);
+    const dbPath = join(getDbDir(), `${getDbName()}.${timestamp}.db`);
     if (!(await Bun.file(dbPath).exists())) {
         const nearest = await findNearestFloor(timestamp);
         throw new DbVersionNotFoundError(`DB version not found: ${timestamp}`, nearest);
@@ -52,20 +52,20 @@ export async function getDbVersion(timestamp: string): Promise<Database> {
 }
 
 export async function listDbVersions(): Promise<DbVersionInfo[]> {
-    const prefix = `${DB_NAME}.`;
+    const prefix = `${getDbName()}.`;
     const suffix = '.db';
     const filenames = await listTimestampedFiles();
 
     let latestTarget: string | null = null;
     try {
-        latestTarget = await readlink(symlinkPath);
+        latestTarget = await readlink(getSymlinkPath());
     } catch {
         // symlink doesn't exist yet
     }
 
     const results: DbVersionInfo[] = [];
     for (const filename of filenames) {
-        const filePath = join(DB_DIR, filename);
+        const filePath = join(getDbDir(), filename);
         const version = filename.slice(prefix.length, -suffix.length);
         const fileStat = await stat(filePath);
         const isLatest = latestTarget !== null && basename(latestTarget) === filename;
@@ -91,17 +91,18 @@ export async function listDbVersions(): Promise<DbVersionInfo[]> {
 // Resolves a version string to a file path and download filename.
 // Used by the API to locate the correct DB file without knowing the naming convention.
 export function resolveDbPath(version: string): { path: string; filename: string } {
+    const name = getDbName();
     if (version === 'latest') {
         return {
-            path: symlinkPath,
-            filename: `${DB_NAME}.latest.db`,
+            path: getSymlinkPath(),
+            filename: `${name}.latest.db`,
         };
     }
     if (!TIMESTAMP_RE.test(version)) {
         throw new Error(`Invalid DB version: ${version}`);
     }
     return {
-        path: join(DB_DIR, `${DB_NAME}.${version}.db`),
-        filename: `${DB_NAME}.${version}.db`,
+        path: join(getDbDir(), `${name}.${version}.db`),
+        filename: `${name}.${version}.db`,
     };
 }
