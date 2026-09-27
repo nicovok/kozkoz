@@ -1,4 +1,4 @@
-import { FeedExtractError } from '@core';
+import { FeedExtractError } from '@shared';
 import { join } from 'node:path';
 
 export async function extractFeed(

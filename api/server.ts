@@ -1,4 +1,4 @@
-import type { ApiConfig, Logger } from '@core';
+import type { ApiConfig, Logger } from '@shared';
 import { getCorsHeaders, addCorsHeaders } from './middleware';
 import { jsonError } from './response';
 import { routes } from './routes';

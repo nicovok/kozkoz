@@ -1,5 +1,5 @@
-import type { Logger, RtFeedConfig } from '@core';
-import { rtPositionsBus } from '@core';
+import type { Logger, RtFeedConfig } from '@shared';
+import { rtPositionsBus } from '@shared';
 import {
     getRtDb,
     insertVehiclePosition,

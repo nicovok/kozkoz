@@ -1,7 +1,7 @@
 import Database from 'bun:sqlite';
 import type { Statement } from 'bun:sqlite';
 import { mkdir } from 'node:fs/promises';
-import { DbNotInitializedError, Logger } from '@core';
+import { DbNotInitializedError, Logger } from '@shared';
 import { DB_DIR, applyPragmas, rtDbPath } from '../db';
 import { applyRtSchema } from './schema';
 

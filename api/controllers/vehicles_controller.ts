@@ -1,5 +1,5 @@
 import type Database from 'bun:sqlite';
-import { rtPositionsBus } from '@core';
+import { rtPositionsBus } from '@shared';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';

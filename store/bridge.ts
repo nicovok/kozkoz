@@ -1,6 +1,6 @@
 import Database from 'bun:sqlite';
 import { existsSync } from 'node:fs';
-import { DbNotInitializedError } from '@core';
+import { DbNotInitializedError } from '@shared';
 import { applyReadPragmas, symlinkPath, rtDbPath } from './db';
 
 let _bridge: Database | null = null;
