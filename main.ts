@@ -12,11 +12,16 @@ function resolveCmd(...args: string[]): string[] {
     return script ? [process.execPath, script, ...args] : [process.execPath, ...args];
 }
 
-async function spawnPipeline(feeds: FeedConfig[]): Promise<void> {
+async function spawnPipeline(feeds: FeedConfig[], dbDir: string, dbName: string): Promise<void> {
     const proc = Bun.spawn(resolveCmd('--role=pipeline'), {
         stdout: 'inherit',
         stderr: 'inherit',
-        env: { ...process.env, PIPELINE_FEEDS: JSON.stringify(feeds) },
+        env: {
+            ...process.env,
+            PIPELINE_FEEDS:   JSON.stringify(feeds),
+            PIPELINE_DB_DIR:  dbDir,
+            PIPELINE_DB_NAME: dbName,
+        },
     });
     const code = await proc.exited;
     if (code !== 0) throw new Error(`Pipeline process exited with code ${code}`);
@@ -57,7 +62,7 @@ async function runAsService(): Promise<void> {
             log.error('Config reload failed, using previous config:', err);
         }
         try {
-            await spawnPipeline(config.feeds);
+            await spawnPipeline(config.feeds, config.database.dir, config.database.name);
             await afterPipelineSwap();
         } catch (err) {
             log.error('Pipeline failed:', err);
@@ -76,6 +81,10 @@ async function runAsPipeline(): Promise<void> {
     const log = new Logger('pipeline');
     const feeds = JSON.parse(Bun.env.PIPELINE_FEEDS ?? '[]') as FeedConfig[];
     if (!Array.isArray(feeds)) throw new Error('PIPELINE_FEEDS must be a JSON array');
+    const dbDir  = Bun.env.PIPELINE_DB_DIR;
+    const dbName = Bun.env.PIPELINE_DB_NAME;
+    if (!dbDir || !dbName) throw new Error('PIPELINE_DB_DIR and PIPELINE_DB_NAME must be set');
+    initDatabaseConfig(dbDir, dbName);
     await runPipeline(feeds, log);
 }
 
