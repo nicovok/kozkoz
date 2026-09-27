@@ -11,6 +11,7 @@ let _rtDb: Database | null = null;
 
 type RtStmts = {
     upsertVehicle: Statement;
+    lastPosition: Statement;
     insertPosition: Statement;
     insertTripDelay: Statement;
     insertServiceAlert: Statement;
@@ -28,6 +29,13 @@ function getStmts(db: Database): RtStmts {
             ON CONFLICT(vehicle_id, feed_id) DO UPDATE SET
                 license_plate = excluded.license_plate,
                 last_seen = excluded.last_seen
+        `),
+        lastPosition: db.prepare(`
+            SELECT latitude, longitude
+            FROM vehicle_positions
+            WHERE vehicle_id = ?
+            ORDER BY id DESC
+            LIMIT 1
         `),
         insertPosition: db.prepare(`
             INSERT INTO vehicle_positions
@@ -126,7 +134,7 @@ export type ServiceAlertEntityRow = {
 };
 
 export function insertVehiclePosition(db: Database, row: VehiclePositionRow): void {
-    const { upsertVehicle, insertPosition } = getStmts(db);
+    const { upsertVehicle, lastPosition, insertPosition } = getStmts(db);
     upsertVehicle.run(
         row.vehicle_id,
         row.feed_id,
@@ -134,6 +142,10 @@ export function insertVehiclePosition(db: Database, row: VehiclePositionRow): vo
         row.observed_at,
         row.observed_at,
     );
+    const last = lastPosition.get(row.vehicle_id) as { latitude: number; longitude: number } | null;
+    if (last && last.latitude === row.latitude && last.longitude === row.longitude) {
+        return;
+    }
     insertPosition.run(
         row.vehicle_id,
         row.feed_id,

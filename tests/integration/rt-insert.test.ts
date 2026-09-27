@@ -43,8 +43,13 @@ describe('insertVehiclePosition', () => {
         expect(positions).toHaveLength(1);
     });
 
-    it('upserts the vehicle row and appends a second position row', () => {
-        insertVehiclePosition(db, { ...baseVehicleRow(), observed_at: OBS2 });
+    it('upserts the vehicle row and appends a position row when coords change', () => {
+        insertVehiclePosition(db, {
+            ...baseVehicleRow(),
+            latitude: 47.6,
+            longitude: 19.1,
+            observed_at: OBS2,
+        });
 
         // Still only one vehicle row
         const { count } = db
@@ -52,7 +57,7 @@ describe('insertVehiclePosition', () => {
             .get('bkk:vehicle:V1') as { count: number };
         expect(count).toBe(1);
 
-        // Now two position rows (from both insertions in this block)
+        // Now two position rows (coords changed)
         const { pcount } = db
             .query('SELECT COUNT(*) AS pcount FROM vehicle_positions WHERE vehicle_id = ?')
             .get('bkk:vehicle:V1') as { pcount: number };
@@ -64,6 +69,34 @@ describe('insertVehiclePosition', () => {
             .query('SELECT last_seen FROM vehicles WHERE vehicle_id = ?')
             .get('bkk:vehicle:V1') as { last_seen: string };
         expect(vehicle.last_seen).toBe(OBS2);
+    });
+
+    it('skips position insert when coords are unchanged', () => {
+        insertVehiclePosition(db, {
+            ...baseVehicleRow(),
+            latitude: 47.6,
+            longitude: 19.1,
+            observed_at: OBS2,
+        });
+
+        const { pcount } = db
+            .query('SELECT COUNT(*) AS pcount FROM vehicle_positions WHERE vehicle_id = ?')
+            .get('bkk:vehicle:V1') as { pcount: number };
+        expect(pcount).toBe(2); // still 2, not 3
+    });
+
+    it('inserts a new position row when coords change again', () => {
+        insertVehiclePosition(db, {
+            ...baseVehicleRow(),
+            latitude: 47.7,
+            longitude: 19.2,
+            observed_at: OBS2,
+        });
+
+        const { pcount } = db
+            .query('SELECT COUNT(*) AS pcount FROM vehicle_positions WHERE vehicle_id = ?')
+            .get('bkk:vehicle:V1') as { pcount: number };
+        expect(pcount).toBe(3);
     });
 });
 
