@@ -14,12 +14,12 @@
             "@core/*":     ["./core/*"],
             "@database":   ["./database/index.ts"],
             "@database/*": ["./database/*"],
-            "@gtfs":       ["./gtfs/index.ts"],
-            "@gtfs/*":     ["./gtfs/*"],
+            "@gtfs":       ["./ingest/static/index.ts"],
+            "@gtfs/*":     ["./ingest/static/*"],
             "@api":        ["./api/index.ts"],
             "@api/*":      ["./api/*"],
-            "@gtfs-rt":    ["./gtfs-rt/index.ts"],
-            "@gtfs-rt/*":  ["./gtfs-rt/*"]
+            "@gtfs-rt":    ["./ingest/realtime/index.ts"],
+            "@gtfs-rt/*":  ["./ingest/realtime/*"]
         },
 
         // Bundler mode
