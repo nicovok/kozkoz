@@ -3,7 +3,7 @@ import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
 import { stopTimesWithRt, stopTimesCount, ACTIVE_SERVICES_SUBQUERY,
-         TRIP_LATEST_VEHICLE, TRIP_LATEST_DELAY, TRIP_STOP_AT_SEQUENCE } from './queries';
+         TRIP_LATEST_VEHICLE, TRIP_LATEST_DELAY, TRIP_STOP_AT_SEQUENCE } from '../queries';
 import { parseTripListQuery, parsePagination } from '../validators';
 import { addCurrentStatusLabel, addRouteTypeLabel } from './enums';
 

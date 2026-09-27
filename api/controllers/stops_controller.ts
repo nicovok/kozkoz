@@ -2,8 +2,8 @@ import type Database from 'bun:sqlite';
 import { NotFoundError } from '../errors';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { stopTimesWithRt, stopTimesCount, departuresFromStop, nearbyStops } from './queries';
-import { parseListQuery, parsePagination, parseDeparturesQuery, parseNearbyQuery } from '../validators';
+import { stopTimesWithRt, stopTimesCount, departuresFromStop, nearbyStops } from '../queries';
+import { parseListQuery, parsePagination, parseDeparturesQuery, parseNearbyQuery, parseBboxQuery } from '../validators';
 import { addRouteTypeLabel, addLocationTypeLabel } from './enums';
 
 const STOP_STOP_TIMES_WITH_RT = stopTimesWithRt('stop_id', 'arrival_time');
@@ -24,15 +24,21 @@ export function getNearbyStops(req: AppRequest, db: Database): Response {
     return json({ data, lat, lng, radius_m: radiusM, limit });
 }
 
-// GET /api/stops — query: feed_id?, q?, limit?, offset?
+// GET /api/stops — query: feed_id?, q?, min_lat?, min_lng?, max_lat?, max_lng?, limit?, offset?
 export function listStops(req: AppRequest, db: Database): Response {
-    const { feedId, q, limit, offset } = parseListQuery(new URL(req.url));
+    const url = new URL(req.url);
+    const { feedId, q, limit, offset } = parseListQuery(url);
+    const bbox = parseBboxQuery(url);
 
     const conditions: string[] = [];
     const params: (string | number)[] = [];
 
-    if (feedId) { conditions.push('feed_id = ?');                      params.push(feedId); }
-    if (q)      { conditions.push('LOWER(stop_name) LIKE LOWER(?)');   params.push(`%${q}%`); }
+    if (feedId)          { conditions.push('feed_id = ?');                    params.push(feedId); }
+    if (q)               { conditions.push('LOWER(stop_name) LIKE LOWER(?)'); params.push(`%${q}%`); }
+    if (bbox.minLat != null) { conditions.push('stop_lat >= ?');              params.push(bbox.minLat); }
+    if (bbox.maxLat != null) { conditions.push('stop_lat <= ?');              params.push(bbox.maxLat); }
+    if (bbox.minLng != null) { conditions.push('stop_lon >= ?');              params.push(bbox.minLng); }
+    if (bbox.maxLng != null) { conditions.push('stop_lon <= ?');              params.push(bbox.maxLng); }
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 

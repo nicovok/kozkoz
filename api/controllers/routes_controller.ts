@@ -4,7 +4,7 @@ import { json } from '../response';
 import type { AppRequest } from '../types';
 import { parseListQuery, parseTripListQuery } from '../validators';
 import { addRouteTypeLabel } from './enums';
-import { ACTIVE_SERVICES_SUBQUERY } from './queries';
+import { ACTIVE_SERVICES_SUBQUERY } from '../queries';
 
 // GET /api/routes — query: feed_id?, q?, limit?, offset?
 export function listRoutes(req: AppRequest, db: Database): Response {
