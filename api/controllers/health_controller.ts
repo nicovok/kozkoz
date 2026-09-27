@@ -2,7 +2,7 @@ import { readlink, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { json } from '../response';
 import type { AppRequest } from '../types';
-import { symlinkPath, rtDbPath, DB_NAME, getRtDb } from '@database';
+import { symlinkPath, rtDbPath, DB_NAME, getRtDb } from '@store';
 
 type GtfsHealth = {
     status: 'ok' | 'unavailable';

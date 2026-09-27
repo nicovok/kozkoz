@@ -9,7 +9,7 @@ import {
     type TripDelayRow,
     type ServiceAlertRow,
     type ServiceAlertEntityRow,
-} from '@database';
+} from '@store';
 import { fetchAndDecode } from './decoder';
 import { processVehiclePositions, processTripUpdates, processServiceAlerts } from './processor';
 

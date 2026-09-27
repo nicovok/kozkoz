@@ -2,7 +2,7 @@ import { rm, unlink } from 'node:fs/promises';
 import type Database from 'bun:sqlite';
 import type { FeedConfig } from '@core';
 import { Logger } from '@core';
-import { openShadowDb, swapDb, applyGtfsSchema, registerFeed } from '@database';
+import { openShadowDb, swapDb, applyGtfsSchema, registerFeed } from '@store';
 import { extractFeed } from './extractor';
 import { FeedSourceBase } from './fetcher';
 import { GtfsFeedLoader } from './loader';

@@ -12,8 +12,8 @@
         "paths": {
             "@core":       ["./core/index.ts"],
             "@core/*":     ["./core/*"],
-            "@database":   ["./database/index.ts"],
-            "@database/*": ["./database/*"],
+            "@store":      ["./store/index.ts"],
+            "@store/*":    ["./store/*"],
             "@gtfs":       ["./ingest/static/index.ts"],
             "@gtfs/*":     ["./ingest/static/*"],
             "@api":        ["./api/index.ts"],
