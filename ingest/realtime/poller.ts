@@ -13,7 +13,7 @@ import {
 import { fetchAndDecode } from './decoder';
 import { processVehiclePositions, processTripUpdates, processServiceAlerts } from './processor';
 
-export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<void> {
+export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<boolean> {
     const db = getRtDb();
 
     let vpRows: VehiclePositionRow[] = [];
@@ -58,17 +58,19 @@ export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<void>
         })();
     }
 
-    if (vpRows.length > 0) rtPositionsBus.emit(config.id);
-
     log.log(`[${config.id}] vp=${vpRows.length} td=${tdRows.length} sa=${saResults.length}`);
+    return vpRows.length > 0;
 }
 
 export async function pollAllRtFeeds(configs: RtFeedConfig[], log: Logger): Promise<void> {
+    let anyPositions = false;
     for (const config of configs) {
         try {
-            await pollFeed(config, log);
+            const hadPositions = await pollFeed(config, log);
+            if (hadPositions) anyPositions = true;
         } catch (err) {
             log.error(`[${config.id}] poll failed:`, err);
         }
     }
+    if (anyPositions) rtPositionsBus.emit();
 }

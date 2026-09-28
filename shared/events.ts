@@ -14,5 +14,5 @@ function createBus<T>() {
     };
 }
 
-// Emits the feedId after a successful vehicle positions write
-export const rtPositionsBus = createBus<string>();
+// Emits after all RT feeds have written vehicle positions in a poll cycle
+export const rtPositionsBus = createBus<void>();
