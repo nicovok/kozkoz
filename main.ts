@@ -6,6 +6,7 @@ import {
     printBanner,
     Logger,
     startScheduler,
+    fireAndForgetHook,
     type FeedConfig,
 } from '@shared';
 import { initCors } from '@api';
@@ -28,13 +29,14 @@ function resolveCmd(...args: string[]): string[] {
     return script ? [process.execPath, script, ...args] : [process.execPath, ...args];
 }
 
-type PipelineEnv = { feeds: FeedConfig[]; dbDir: string; dbName: string };
+type PipelineEnv = { feeds: FeedConfig[]; dbDir: string; dbName: string; configDir: string };
 
-function packPipelineEnv({ feeds, dbDir, dbName }: PipelineEnv): Record<string, string> {
+function packPipelineEnv({ feeds, dbDir, dbName, configDir }: PipelineEnv): Record<string, string> {
     return {
         PIPELINE_FEEDS: JSON.stringify(feeds),
         PIPELINE_DB_DIR: dbDir,
         PIPELINE_DB_NAME: dbName,
+        PIPELINE_CONFIG_DIR: configDir,
     };
 }
 
@@ -43,8 +45,10 @@ function unpackPipelineEnv(): PipelineEnv {
     if (!Array.isArray(feeds)) throw new Error('PIPELINE_FEEDS must be a JSON array');
     const dbDir = Bun.env.PIPELINE_DB_DIR;
     const dbName = Bun.env.PIPELINE_DB_NAME;
-    if (!dbDir || !dbName) throw new Error('PIPELINE_DB_DIR and PIPELINE_DB_NAME must be set');
-    return { feeds, dbDir, dbName };
+    const configDir = Bun.env.PIPELINE_CONFIG_DIR;
+    if (!dbDir || !dbName || !configDir)
+        throw new Error('PIPELINE_DB_DIR, PIPELINE_DB_NAME and PIPELINE_CONFIG_DIR must be set');
+    return { feeds, dbDir, dbName, configDir };
 }
 
 async function spawnPipeline(env: PipelineEnv): Promise<void> {
@@ -96,10 +100,19 @@ async function runAsService(): Promise<void> {
                 feeds: config.feeds,
                 dbDir: config.database.dir,
                 dbName: config.database.name,
+                configDir: config.configDir,
             });
             await afterPipelineSwap();
         } catch (err) {
             log.error('Pipeline failed:', err);
+            for (const cmd of config.hooks.onError) {
+                fireAndForgetHook(
+                    cmd,
+                    { KOZKOZ_EVENT: 'on_error', KOZKOZ_ERROR: String(err) },
+                    config.configDir,
+                    log,
+                );
+            }
         }
     };
 
@@ -110,7 +123,7 @@ async function runAsService(): Promise<void> {
             {
                 name: 'rt-poll',
                 cron: rtPollCron,
-                run: () => pollAllRtFeeds(config.rtFeeds, log.child('rt-poller')),
+                run: () => pollAllRtFeeds(config.rtFeeds, log.child('rt-poller'), config.configDir),
             },
             { name: 'gtfs-refresh', cron: refreshCron, run: refresh },
         ],
@@ -120,9 +133,9 @@ async function runAsService(): Promise<void> {
 
 async function runAsPipeline(): Promise<void> {
     const log = new Logger('pipeline');
-    const { feeds, dbDir, dbName } = unpackPipelineEnv();
+    const { feeds, dbDir, dbName, configDir } = unpackPipelineEnv();
     initDatabaseConfig(dbDir, dbName);
-    await runPipeline(feeds, log);
+    await runPipeline(feeds, log, configDir);
 }
 
 const ROLES: Record<string, () => Promise<void>> = {

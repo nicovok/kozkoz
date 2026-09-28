@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { ConfigError } from './errors';
 
 export const CONFIG_FILE = Bun.env.CONFIG_FILE ?? 'kozkoz.toml';
@@ -11,9 +11,24 @@ export interface FeedSource {
 export type FeedSourceConfig =
     { type: 'remote'; url: string; auth?: string } | { type: 'local'; path: string };
 
+export type FeedHooks = {
+    afterFetch: string[];
+    beforeIngest: string[];
+    afterIngest: string[];
+};
+
+export type RtFeedHooks = {
+    afterPoll: string[];
+};
+
+export type GlobalHooks = {
+    onError: string[];
+};
+
 export type FeedConfig = {
     id: string;
     source: FeedSourceConfig;
+    hooks: FeedHooks;
 };
 
 export type RtFeedConfig = {
@@ -22,6 +37,7 @@ export type RtFeedConfig = {
     tripUpdatesUrl?: string;
     serviceAlertsUrl?: string;
     auth?: string;
+    hooks: RtFeedHooks;
 };
 
 export type ApiConfig = {
@@ -51,6 +67,8 @@ export type AppConfig = {
     database: DatabaseConfig;
     pipeline: PipelineConfig;
     logging: LoggingConfig;
+    hooks: GlobalHooks;
+    configDir: string;
 };
 
 function requireString(raw: Record<string, unknown>, field: string, ctx: string): string {
@@ -76,6 +94,12 @@ function optNum(
     return typeof val === 'number' && check(val) ? val : fallback;
 }
 
+function parseHookArray(raw: Record<string, unknown>, field: string): string[] {
+    const val = raw[field];
+    if (!Array.isArray(val)) return [];
+    return val.filter((v): v is string => typeof v === 'string');
+}
+
 function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
     const ctx = `feeds[${index}]`;
     const id = requireString(raw, 'id', ctx);
@@ -92,22 +116,25 @@ function parseFeed(raw: Record<string, unknown>, index: number): FeedConfig {
             ? { type: 'remote', url, ...(typeof auth === 'string' ? { auth } : {}) }
             : { type: 'local', path: path as string };
 
-    return { id, source };
+    const hooks: FeedHooks = {
+        afterFetch: parseHookArray(raw, 'after_fetch'),
+        beforeIngest: parseHookArray(raw, 'before_ingest'),
+        afterIngest: parseHookArray(raw, 'after_ingest'),
+    };
+
+    return { id, source, hooks };
 }
 
 function parseRtFeed(raw: Record<string, unknown>, index: number): RtFeedConfig {
     const id = requireString(raw, 'id', `rt_feeds[${index}]`);
-
-    const result: RtFeedConfig = { id };
-    if (typeof raw['vehicle_positions_url'] === 'string')
-        result.vehiclePositionsUrl = raw['vehicle_positions_url'];
-    if (typeof raw['trip_updates_url'] === 'string')
-        result.tripUpdatesUrl = raw['trip_updates_url'];
-    if (typeof raw['service_alerts_url'] === 'string')
-        result.serviceAlertsUrl = raw['service_alerts_url'];
-    if (typeof raw['auth'] === 'string') result.auth = raw['auth'];
-
-    return result;
+    return {
+        id,
+        ...(typeof raw['vehicle_positions_url'] === 'string' && { vehiclePositionsUrl: raw['vehicle_positions_url'] }),
+        ...(typeof raw['trip_updates_url'] === 'string' && { tripUpdatesUrl: raw['trip_updates_url'] }),
+        ...(typeof raw['service_alerts_url'] === 'string' && { serviceAlertsUrl: raw['service_alerts_url'] }),
+        ...(typeof raw['auth'] === 'string' && { auth: raw['auth'] }),
+        hooks: { afterPoll: parseHookArray(raw, 'after_poll') },
+    };
 }
 
 export async function loadConfig(configFile = CONFIG_FILE): Promise<AppConfig> {
@@ -165,5 +192,12 @@ export async function loadConfig(configFile = CONFIG_FILE): Promise<AppConfig> {
         file: optStr(rawLogging, 'file', '') || null,
     };
 
-    return { feeds, rtFeeds, api, database, pipeline, logging };
+    const rawGlobalHooks = sec('hooks');
+    const hooks: GlobalHooks = {
+        onError: parseHookArray(rawGlobalHooks, 'on_error'),
+    };
+
+    const configDir = dirname(resolve(configFile));
+
+    return { feeds, rtFeeds, api, database, pipeline, logging, hooks, configDir };
 }

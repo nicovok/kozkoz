@@ -1,5 +1,5 @@
 import type { Logger, RtFeedConfig } from '@shared';
-import { rtPositionsBus } from '@shared';
+import { rtPositionsBus, fireAndForgetHook } from '@shared';
 import {
     getRtDb,
     insertVehiclePosition,
@@ -13,7 +13,7 @@ import {
 import { fetchAndDecode } from './decoder';
 import { processVehiclePositions, processTripUpdates, processServiceAlerts } from './processor';
 
-export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<boolean> {
+export async function pollFeed(config: RtFeedConfig, log: Logger, configDir: string): Promise<boolean> {
     const db = getRtDb();
 
     let vpRows: VehiclePositionRow[] = [];
@@ -59,14 +59,24 @@ export async function pollFeed(config: RtFeedConfig, log: Logger): Promise<boole
     }
 
     log.log(`[${config.id}] vp=${vpRows.length} td=${tdRows.length} sa=${saResults.length}`);
+
+    for (const cmd of config.hooks.afterPoll) {
+        fireAndForgetHook(
+            cmd,
+            { KOZKOZ_EVENT: 'after_poll', KOZKOZ_FEED_ID: config.id },
+            configDir,
+            log,
+        );
+    }
+
     return vpRows.length > 0;
 }
 
-export async function pollAllRtFeeds(configs: RtFeedConfig[], log: Logger): Promise<void> {
+export async function pollAllRtFeeds(configs: RtFeedConfig[], log: Logger, configDir: string): Promise<void> {
     let anyPositions = false;
     for (const config of configs) {
         try {
-            const hadPositions = await pollFeed(config, log);
+            const hadPositions = await pollFeed(config, log, configDir);
             if (hadPositions) anyPositions = true;
         } catch (err) {
             log.error(`[${config.id}] poll failed:`, err);
