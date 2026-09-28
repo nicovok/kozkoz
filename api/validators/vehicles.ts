@@ -41,3 +41,12 @@ export function parseVehicleStreamQuery(url: URL): VehicleStreamQuery {
         ...parseBboxQuery(url),
     };
 }
+
+export type VehicleTimelineQuery = { since: string | null; until: string | null };
+
+export function parseVehicleTimelineQuery(url: URL): VehicleTimelineQuery {
+    return {
+        since: parseDateParam('since', url.searchParams.get('since')),
+        until: parseDateParam('until', url.searchParams.get('until')),
+    };
+}

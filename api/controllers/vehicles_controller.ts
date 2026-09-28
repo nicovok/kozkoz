@@ -7,10 +7,11 @@ import {
     parseListQuery,
     parseVehiclePositionsQuery,
     parseVehicleStreamQuery,
+    parseVehicleTimelineQuery,
     parseBboxQuery,
     type BboxQuery,
 } from '../validators';
-import { addCurrentStatusLabel, addRouteTypeLabel } from '../enums';
+import { addCurrentStatusLabel, addRouteTypeLabel, addAlertLabels } from '../enums';
 import { getCorsHeaders } from '../middleware';
 
 type VehicleRow = {
@@ -175,6 +176,138 @@ export function getVehiclePositions(req: AppRequest, db: Database): Response {
         .get(...params) as { total: number };
 
     return json({ data, total, limit, offset });
+}
+
+type SegmentRow = {
+    trip_id: string | null;
+    route_id: string | null;
+    route_short_name: string | null;
+    route_long_name: string | null;
+    route_type: number | null;
+    route_color: string | null;
+    started_at: string;
+    ended_at: string;
+};
+
+type RawAlertRow = {
+    informed_entities: string | null;
+    header_text: string | null;
+    description_text: string | null;
+    url: string | null;
+    cause?: number | null;
+    effect?: number | null;
+    [key: string]: unknown;
+};
+
+const TIMELINE_ALERT_JOINS = `
+    LEFT JOIN rt.service_alert_entities sae ON sae.service_alert_id = sa.id
+    LEFT JOIN routes r ON r.route_id = sae.route_id
+`;
+
+const TIMELINE_ENTITIES_AGGREGATE = `
+    COALESCE(
+        json_group_array(json_object(
+            'route_id',         sae.route_id,
+            'route_type',       sae.route_type,
+            'trip_id',          sae.trip_id,
+            'stop_id',          sae.stop_id,
+            'route_short_name', r.route_short_name,
+            'route_long_name',  r.route_long_name
+        )) FILTER (WHERE sae.id IS NOT NULL),
+        '[]'
+    ) AS informed_entities
+`;
+
+function parseAlert(row: RawAlertRow) {
+    return addAlertLabels({
+        ...row,
+        header_text: row.header_text ? JSON.parse(row.header_text) : null,
+        description_text: row.description_text ? JSON.parse(row.description_text) : null,
+        url: row.url ? JSON.parse(row.url) : null,
+        informed_entities: JSON.parse(row.informed_entities ?? '[]'),
+    });
+}
+
+// GET /api/vehicles/:id/timeline — params: id, query: since?, until?
+// Returns trip segments and affecting service alerts for a vehicle in a time window
+export function getVehicleTimeline(req: AppRequest, db: Database): Response {
+    const id = req.params['id']!;
+    const { since, until } = parseVehicleTimelineQuery(new URL(req.url));
+
+    const vehicle = db.query(`SELECT vehicle_id FROM rt.vehicles WHERE vehicle_id = ?`).get(id);
+    if (!vehicle) throw new NotFoundError(`Vehicle not found: ${id}`);
+
+    const conditions = ['vp.vehicle_id = ?', 'vp.trip_id IS NOT NULL'];
+    const params: (string | number)[] = [id];
+    if (since) {
+        conditions.push('vp.observed_at >= ?');
+        params.push(since);
+    }
+    if (until) {
+        conditions.push('vp.observed_at <= ?');
+        params.push(until);
+    }
+
+    const segments = db
+        .query(
+            `
+        SELECT
+            vp.trip_id,
+            vp.route_id,
+            r.route_short_name,
+            r.route_long_name,
+            r.route_type,
+            r.route_color,
+            MIN(vp.observed_at) AS started_at,
+            MAX(vp.observed_at) AS ended_at
+        FROM rt.vehicle_positions vp
+        LEFT JOIN routes r ON r.route_id = vp.route_id
+        WHERE ${conditions.join(' AND ')}
+        GROUP BY vp.trip_id
+        ORDER BY started_at ASC
+    `,
+        )
+        .all(...params) as SegmentRow[];
+
+    const routeIds = [...new Set(segments.map((s) => s.route_id).filter(Boolean))] as string[];
+
+    let alerts: ReturnType<typeof parseAlert>[] = [];
+    if (routeIds.length > 0) {
+        const placeholders = routeIds.map(() => '?').join(', ');
+        const alertParams: (string | number)[] = [...routeIds];
+        const alertConditions = [
+            `EXISTS (SELECT 1 FROM rt.service_alert_entities e2 WHERE e2.service_alert_id = sa.id AND e2.route_id IN (${placeholders}))`,
+        ];
+        if (since) {
+            alertConditions.push('sa.observed_at >= ?');
+            alertParams.push(since);
+        }
+        if (until) {
+            alertConditions.push('sa.observed_at <= ?');
+            alertParams.push(until);
+        }
+
+        alerts = (
+            db
+                .query(
+                    `
+            SELECT
+                sa.id, sa.alert_id, sa.feed_id, sa.cause, sa.effect,
+                sa.active_start, sa.active_end,
+                sa.header_text, sa.description_text, sa.url, sa.observed_at,
+                ${TIMELINE_ENTITIES_AGGREGATE}
+            FROM rt.service_alerts sa
+            ${TIMELINE_ALERT_JOINS}
+            WHERE ${alertConditions.join(' AND ')}
+            GROUP BY sa.id
+            ORDER BY sa.active_start ASC
+        `,
+                )
+                .all(...alertParams) as RawAlertRow[]
+        ).map(parseAlert);
+    }
+
+    return json({ segments: segments.map(addRouteTypeLabel), alerts });
 }
 
 // GET /api/vehicles/stream — query: feed_id?, min_lat?, min_lng?, max_lat?, max_lng?

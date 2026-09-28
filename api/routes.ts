@@ -69,6 +69,9 @@ export const routes = {
     '/api/vehicles/:id/positions': {
         GET: pipe(vehiclesController.getVehiclePositions, withDb, withAuth, withErrors),
     },
+    '/api/vehicles/:id/timeline': {
+        GET: pipe(vehiclesController.getVehicleTimeline, withDb, withAuth, withErrors),
+    },
     '/api/vehicles/:id': { GET: pipe(vehiclesController.getVehicle, withDb, withAuth, withErrors) },
 
     // --- Service Alerts (RT) ---
